@@ -1,20 +1,30 @@
-# DreamHub V0.1
+# DreamHub V0.3
 
-Hub web installable (PWA) et gestionnaire ZIP local pour Windows.
+Catalogue web installable (PWA) et gestionnaire local Windows connecté.
 
-## GitHub + Cloudflare
-1. Extraire l'archive. Créer un dépôt GitHub `DreamHub` puis y mettre le contenu du dossier (avec `public/` et `wrangler.jsonc` à la racine).
-2. Dans Cloudflare > Workers & Pages, créer un Worker relié au dépôt GitHub. Ne pas définir de commande de build. Commande de déploiement : `npx wrangler deploy`. La configuration sert les fichiers statiques de `public/`.
-3. Alternative Cloudflare Pages : connecter le dépôt, preset None, commande de build vide, dossier de sortie `public`.
-4. Ouvrir le domaine attribué par Cloudflare. Le site peut être installé dans Chrome/Edge comme PWA.
+## Déploiement GitHub / Cloudflare
+- Décompresser le ZIP et placer le contenu du dossier DreamHub-v0.3 à la racine du dépôt GitHub (public/ et wrangler.jsonc).
+- Cloudflare Workers : connecter le dépôt, aucune commande de build, déploiement `npx wrangler deploy`. Cloudflare Pages : preset None, build vide, dossier de sortie `public`.
+- Ouvrir l'adresse HTTPS dans Chrome ou Edge. Le bouton Installer de DreamHub est en haut à droite. Lorsqu'il est installé, le bouton Désinstaller explique comment le supprimer dans le navigateur (une PWA ne peut pas se désinstaller par JavaScript).
 
-## Catalogue
-Modifier `public/catalog.json` dans GitHub pour ajouter les adresses web, les liens ZIP (par exemple vers GitHub Releases), et les versions de chaque logiciel. Les champs `url` et `download` vides restent à configurer. La version web DreamRythmo est préremplie, les autres URLs ne sont pas supposées. Les réglages accessibles dans la page sont des surcharges locales au navigateur uniquement. Les versions affichées dans le site sont déclaratives, pas une détection des installations.
+## Connecter les installations Windows au hub web
+1. Depuis DreamHub web, télécharger le gestionnaire Windows, extraire le ZIP et lancer START-DREAMHUB.bat. Python 3.10+ avec Tkinter est requis. Fermer l'ancien gestionnaire V0.1/V0.2 s'il est ouvert.
+2. Dans le gestionnaire, cliquer sur « Copier le code de connexion ».
+3. Sur ton propre site DreamHub, cliquer sur « Connecter » et coller le code. Autoriser l'accès au réseau local si Chrome/Edge le demande. Le gestionnaire doit rester ouvert. Le code est stocké dans le navigateur ; ne jamais le partager ni le coller sur un autre site.
+4. Cliquer sur Installer. Une confirmation s'affiche dans le gestionnaire Windows. Si le catalogue contient un ZIP HTTPS, il propose de le télécharger ; sinon, sélectionner l'archive locale. Le bouton devient Ouvrir + Désinstaller une fois l'installation terminée. La désinstallation archive l'intégralité du dossier pour préserver les projets éventuels.
+5. Le hub compare les versions numériques installées et disponibles. Si la version disponible est plus récente, « Mettre à jour » apparaît. Le bouton Actualiser recharge le catalogue et interroge GitHub.
 
-## Gestionnaire Windows
-Télécharger `DreamHub-Desktop.zip` depuis le hub, l'extraire et lancer `START-DREAMHUB.bat` (Python 3.10+ avec Tkinter requis). Importer les ZIP de ses logiciels et utiliser Ouvrir, Mettre à jour ou Désinstaller. La désinstallation archive les dossiers, au lieu de les supprimer définitivement. Le gestionnaire n'installe pas automatiquement les dépendances des programmes. Voir `desktop/README.txt`.
+Les PWA externes (installées via Chrome/Edge) et les programmes installés en dehors du gestionnaire ne sont pas détectables par ce site. Les boutons gèrent uniquement les installations ZIP du gestionnaire. Si le navigateur bloque le réseau local, utiliser directement DreamHub Desktop. La connexion est limitée à 127.0.0.1:47831 et protégée par un code aléatoire ; les actions nécessitent une confirmation dans la fenêtre locale.
 
-Les deux interfaces sont indépendantes dans cette version : le site ne peut pas directement installer ou désinstaller les programmes sur Windows et ne lit pas l'état des installations du gestionnaire. Le catalogue local est livré dans le ZIP du gestionnaire. Les quatre programmes ne sont pas inclus.
+## Publier les versions de tes applications
+Dans `public/catalog.json`, compléter chaque application. Aucun bouton de configuration dans l'interface.
+- `githubRepo` : le propriétaire et le dépôt réels, sous la forme `proprietaire/depot`, sans URL.
+- `assetName` : nom exact du ZIP joint à la Release si plusieurs ZIP existent ; vide = premier ZIP de la Release.
+- `url` : adresse web de l'application.
+- `version`, `releasedAt` (AAAA-MM-JJ) et `download` : version, date et URL HTTPS du ZIP à utiliser en l'absence d'une Release accessible.
+- `knownAt` : date de constat de la version, distincte d'une date de publication.
 
-## Test en local
-Depuis le dossier du dépôt : `python -m http.server 8000 --directory public` puis ouvrir http://localhost:8000.
+Pour publier une mise à jour, créer une GitHub Release publique (par exemple tag `v1.6.18`), joindre le ZIP réellement exécutable et publier la Release non brouillon/non préversion. Le hub utilise l'API GitHub `releases/latest`, la date de publication et le ZIP joint. Un dépôt privé, une limite d'API ou une Release absente déclenche le repli sur le catalogue. Les noms réels des dépôts ne sont pas fournis : ils restent vides, tout comme les dates de publication non vérifiées. DreamRythmo et DreamStopMotion ont leurs dernières versions connues préremplies, les autres versions restent non renseignées. Les archives des applications ne sont pas incluses.
+
+## Test local
+`python -m http.server 8000 --directory public` puis http://localhost:8000. Pour les applications HTML installées, le gestionnaire démarre un serveur local ; pour les scripts/EXE, les dépendances éventuelles restent nécessaires. Les anciennes installations sont conservées dans `%LOCALAPPDATA%\DreamHub\Archives`.

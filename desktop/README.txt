@@ -1,8 +1,6 @@
-DreamHub Desktop 0.1 — Windows
-Prérequis : Python 3.10+ avec Tkinter (installation Windows standard).
-Extraire le ZIP puis double-cliquer sur START-DREAMHUB.bat.
-Choisir une application, importer son ZIP et lancer le programme.
-Le gestionnaire reconnaît START-WINDOWS.bat, start.py, index.html et certains EXE ; sinon il demande le fichier de lancement.
-Les dépendances propres à chaque logiciel restent nécessaires. Les archives avec une compilation Node, un serveur spécifique ou un installateur externe peuvent nécessiter une préparation préalable.
-Désinstaller déplace le dossier vers %LOCALAPPDATA%\DreamHub\Archives ; cela n'efface pas les données externes, les PWA ni les dépendances installées par d'autres programmes. Supprimer manuellement une archive après avoir vérifié son contenu pour libérer de l'espace.
-N'importer que des ZIP de confiance. Les applications HTML sont servies sur localhost et restent disponibles tant que DreamHub Desktop est ouvert. Le catalogue local n'est pas encore synchronisé automatiquement avec le site web.
+DreamHub Desktop V0.3 — Windows
+Python 3.10+ avec Tkinter requis. Extraire et lancer START-DREAMHUB.bat.
+Installer depuis un ZIP fiable, lancer, mettre à jour, désinstaller.
+Le code de connexion permet de piloter ce gestionnaire depuis ton propre DreamHub web. Garder le gestionnaire ouvert et autoriser le réseau local dans Chrome/Edge si demandé. Ne jamais partager le code. Chaque action distante est confirmée localement.
+Le site web récupère les dernières versions via GitHub Releases lorsque les dépôts sont renseignés. Le gestionnaire autonome utilise le catalogue fourni dans le ZIP.
+La désinstallation archive les dossiers dans %LOCALAPPDATA%\DreamHub\Archives ; elle ne supprime pas les PWA ni les dépendances externes. Les applications HTML sont servies en local tant que le gestionnaire est ouvert. Les dépendances des applications doivent être installées séparément si nécessaire.
