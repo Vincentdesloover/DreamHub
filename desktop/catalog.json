@@ -1,0 +1,6 @@
+[
+ {"id":"dreamrythmo","name":"DreamRythmo","initials":"DR","color":"#a28aff","category":"Audio & doublage","description":"Bande rythmo, enregistrement et synchronisation des voix.","version":"1.6.17","url":"https://dreamrythmo.animyou.workers.dev/","download":""},
+ {"id":"dreamstopmotion","name":"DreamStopMotion","initials":"DS","color":"#5bd9c0","category":"Animation","description":"Capture image par image, live view et outils de production stop motion.","version":"0.22","url":"","download":""},
+ {"id":"dreamtoon","name":"DreamToon","initials":"DT","color":"#ffb46b","category":"Animation","description":"Dessin vectoriel, timeline, symboles et animation 2D.","version":"","url":"","download":""},
+ {"id":"medialoot","name":"MediaLoot","initials":"ML","color":"#79adff","category":"Multimédia","description":"Outils de gestion et de conversion de médias.","version":"","url":"","download":""}
+]
