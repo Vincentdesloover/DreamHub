@@ -1,0 +1,23 @@
+name: DreamHub validation
+on:
+  push:
+    branches: [main, v0.4]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/app.js
+      - run: node --check public/sw.js
+      - run: node --test tests/versions.test.cjs
+      - run: python -m py_compile desktop/dreamhub.py desktop/updates.py
+      - run: python tests/desktop_test.py
