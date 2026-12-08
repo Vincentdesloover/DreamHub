@@ -64,12 +64,12 @@
     "url": "https://medialoot.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/MediaLoot",
-    "assetName": "MediaLoot-Windows.zip",
+    "assetName": "",
     "releasedAt": "",
     "knownAt": "2026-12-08",
     "sourcePath": "package.json",
     "sourceFormat": "json",
-    "kind": "hybrid"
+    "kind": "web"
   },
   {
     "id": "dreamgame",

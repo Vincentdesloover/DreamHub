@@ -1,6 +1,4 @@
-DreamHub Desktop V0.3 — Windows
-Python 3.10+ avec Tkinter requis. Extraire et lancer START-DREAMHUB.bat.
-Installer depuis un ZIP fiable, lancer, mettre à jour, désinstaller.
-Le code de connexion permet de piloter ce gestionnaire depuis ton propre DreamHub web. Garder le gestionnaire ouvert et autoriser le réseau local dans Chrome/Edge si demandé. Ne jamais partager le code. Chaque action distante est confirmée localement.
-Le site web récupère les dernières versions via GitHub Releases lorsque les dépôts sont renseignés. Le gestionnaire autonome utilise le catalogue fourni dans le ZIP.
-La désinstallation archive les dossiers dans %LOCALAPPDATA%\DreamHub\Archives ; elle ne supprime pas les PWA ni les dépendances externes. Les applications HTML sont servies en local tant que le gestionnaire est ouvert. Les dépendances des applications doivent être installées séparément si nécessaire.
+DreamHub Desktop V0.4 — Windows
+Python 3.10+ avec Tkinter. Extraire puis lancer START-DREAMHUB.bat.
+Pour les dépôts privés, installer GitHub CLI et lancer gh auth login (ou configurer localement DREAMHUB_GITHUB_TOKEN avec accès Contents en lecture). Ne jamais mettre le token dans le site, le catalogue ou un message. DreamHub réutilise la connexion locale et ne renvoie au site que les versions. Les packages sont téléchargés depuis la Release GitHub privée et vérifiés par SHA-256. Sans Release vérifiable, installer un ZIP local de confiance. Mise à jour automatique toutes les 5 minutes lorsque l'application et son serveur sont fermés, désactivable dans Paramètres. Les anciennes installations sont archivées et restaurables (archives créées par V0.4). Conserver les projets en dehors du dossier d'installation et les exporter avant une mise à jour. La restauration n'annule pas les modifications des données du navigateur.
+La PWA se met à jour depuis son propre site. Aucun logiciel hors des six applications n'est affiché. Les anciennes installations non autorisées ne sont pas effacées.

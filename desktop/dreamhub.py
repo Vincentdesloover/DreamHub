@@ -2,6 +2,8 @@ from pathlib import Path, PurePosixPath
 import json, os, re, shutil, stat, subprocess, sys, tempfile, threading, time, webbrowser, zipfile, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import secrets, hmac, queue, urllib.request, urllib.parse
+import updates
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -12,6 +14,8 @@ STATE = BASE/'installed.json'
 for p in (APPS, ARCHIVE): p.mkdir(parents=True, exist_ok=True)
 CATALOG = Path(__file__).with_name('catalog.json')
 TOKEN_FILE=BASE/'connection-token.txt'
+PREFS=BASE/'settings.json'
+ORIGIN='https://dreamhub.animyou.workers.dev'
 def get_token():
     if TOKEN_FILE.exists():
         token=TOKEN_FILE.read_text(encoding='utf-8').strip()
@@ -29,7 +33,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         body=json.dumps(data,ensure_ascii=False).encode('utf-8');self.send_response(status);self.cors();self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def cors(self):
         origin=self.headers.get('Origin','')
-        if origin.startswith('https://') or origin.startswith('http://localhost:') or origin.startswith('http://127.0.0.1:'):
+        if origin==ORIGIN or re.fullmatch(r'http://(?:localhost|127\.0\.0\.1):\d+',origin):
             self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin')
         self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type, X-DreamHub-Token');self.send_header('Access-Control-Allow-Private-Network','true')
     def do_OPTIONS(self):
@@ -49,7 +53,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             n=int(self.headers.get('Content-Length','0'))
             if not 0<n<=8192:raise ValueError()
             d=json.loads(self.rfile.read(n));k=d['id'];op=d['op']
-            if not isinstance(k,str) or not re.fullmatch(r'[a-z0-9-]{1,120}',k) or op not in ('install','launch','uninstall'):raise ValueError()
+            if not isinstance(k,str) or not re.fullmatch(r'[a-z0-9-]{1,120}',k) or op not in ('install','launch','uninstall','update_all'):raise ValueError()
             for field in ('download','version'):
                 if not isinstance(d.get(field,''),str):raise ValueError()
             self.server.hub.requests.put_nowait(d)
@@ -99,16 +103,18 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 class Hub:
     def __init__(self,root):
-        self.root=root;self.catalog=json.loads(CATALOG.read_text(encoding='utf-8'));self.state=load_state();self.servers={};self.processes={};self.busy=False;self.bridge_busy=False;self.token=get_token();self.requests=queue.Queue(maxsize=1);self.completed=queue.Queue();self.snapshot={};self.bridge=None
-        root.title('DreamHub Desktop 0.3');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
+        self.root=root;self.catalog=json.loads(CATALOG.read_text(encoding='utf-8'));self.state=load_state();self.servers={};self.processes={};self.busy=False;self.bridge_busy=False;self.token=get_token();self.requests=queue.Queue(maxsize=1);self.completed=queue.Queue();self.snapshot={};self.bridge=None;self.metadata={};self.github_token='';self.checking_versions=False;self.last_check=0
+        try:self.auto=bool(json.loads(PREFS.read_text(encoding='utf-8')).get('auto',True))
+        except (OSError,ValueError,TypeError):self.auto=True
+        root.title('DreamHub Desktop 0.4');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
         self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#343743',foreground='#f0f1f5',padding=(11,7),borderwidth=0,font=('Segoe UI',10));self.style.map('TButton',background=[('active','#474b5a')]);self.style.configure('Accent.TButton',background='#b0a0ff',foreground='#17132a');self.style.map('Accent.TButton',background=[('active','#c4b9ff')]);self.style.configure('TScrollbar',background='#343743',troughcolor='#15171c',borderwidth=0)
         sidebar=tk.Frame(root,bg='#111318',width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
-        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.3',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
-        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ajouter une application',command=self.add_app).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Copier le code de connexion',command=self.copy_token).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
+        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.4',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
+        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Copier le code de connexion',command=self.copy_token).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
         main=tk.Frame(root,bg='#15171c');main.pack(side='left',fill='both',expand=True,padx=28,pady=22)
         self.label(main,'Applications',29,'#f4f5f7',True).pack(anchor='w');self.label(main,'Installe, lance et retire tes applications depuis leurs archives ZIP.',11,'#a4a9b6').pack(anchor='w',pady=(2,19))
         self.status=tk.StringVar(value='Prêt');self.label(main,'',10,'#aaa4cf',textvariable=self.status).pack(side='bottom',anchor='w',pady=8)
-        content=tk.Frame(main,bg='#15171c');content.pack(fill='both',expand=True);self.canvas=tk.Canvas(content,bg='#15171c',highlightthickness=0);self.canvas.pack(side='left',fill='both',expand=True);scroll=ttk.Scrollbar(content,orient='vertical',command=self.canvas.yview);scroll.pack(side='right',fill='y');self.canvas.configure(yscrollcommand=scroll.set);self.cards=tk.Frame(self.canvas,bg='#15171c');self.window=self.canvas.create_window((0,0),window=self.cards,anchor='nw');self.cards.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')));self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(self.window,width=e.width));root.bind_all('<MouseWheel>',lambda e:self.canvas.yview_scroll(int(-e.delta/120),'units'));self.only=False;self.render();self.start_bridge();self.tick()
+        content=tk.Frame(main,bg='#15171c');content.pack(fill='both',expand=True);self.canvas=tk.Canvas(content,bg='#15171c',highlightthickness=0);self.canvas.pack(side='left',fill='both',expand=True);scroll=ttk.Scrollbar(content,orient='vertical',command=self.canvas.yview);scroll.pack(side='right',fill='y');self.canvas.configure(yscrollcommand=scroll.set);self.cards=tk.Frame(self.canvas,bg='#15171c');self.window=self.canvas.create_window((0,0),window=self.cards,anchor='nw');self.cards.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')));self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(self.window,width=e.width));root.bind_all('<MouseWheel>',lambda e:self.canvas.yview_scroll(int(-e.delta/120),'units'));self.only=False;self.render();self.start_bridge();self.tick();self.root.after(500,self.check_versions)
     def copy_token(self):
         self.root.clipboard_clear();self.root.clipboard_append(self.token);self.status.set('Code copié. Colle-le dans DreamHub web (sur ton propre site uniquement).')
     def start_bridge(self):
@@ -119,51 +125,108 @@ class Hub:
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy,'status':self.status.get()}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy,'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.4'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None
             if d:
                 self.bridge_busy=True;self.snapshot={**self.snapshot,'busy':True}
                 try:
-                    k=d['id'];a=next((a for a in self.catalog if a['id']==k),None) or self.state.get(k,{}).get('app')
-                    if not a:raise ValueError('Application inconnue du gestionnaire.')
-                    self.root.lift();self.root.focus_force()
+                    k=d['id']
+                    if d['op']=='update_all':
+                        self.update_all();a=None
+                    else:a=next((a for a in self.catalog if a['id']==k),None)
+                    if d['op']!='update_all' and not a:raise ValueError('Application inconnue du gestionnaire.')
+                    if d['op']!='update_all':self.root.lift();self.root.focus_force()
                     if d['op']=='install':
-                        a={**a,'download':d.get('download',''),'version':d.get('version','')};self.install(a)
+                        if a.get('kind')=='web':raise ValueError('Installation depuis le navigateur.')
+                        self.install(a,pack=self.metadata.get(k,{}).get('pack'))
                     elif d['op']=='launch' and k in self.state:
                         if messagebox.askyesno('DreamHub web','Ouvrir '+a['name']+' ?'):self.launch(k)
                     elif d['op']=='uninstall' and k in self.state:self.uninstall(k)
                 except Exception as e:self.status.set(str(e));messagebox.showerror('DreamHub',str(e))
                 finally:self.bridge_busy=False
+        if time.monotonic()-self.last_check>300 and not self.checking_versions:self.check_versions()
         self.root.after(300,self.tick)
     def label(self,parent,text,size,color,bold=False,bg='#15171c',**kw):return tk.Label(parent,text=text,fg=color,bg=bg,font=('Segoe UI',size,'bold' if bold else 'normal'),**kw)
     def set_filter(self,value):self.only=value;self.render()
     def render(self):
         for w in self.cards.winfo_children():w.destroy()
-        catalog=self.catalog+[v['app'] for k,v in self.state.items() if k not in {a['id'] for a in self.catalog} and 'app' in v]
+        catalog=self.catalog
         for a in catalog:
-            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());
+            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(source or pack or a).get('version','')};
             if self.only and not installed:continue
             panel=tk.Frame(self.cards,bg='#20232a',highlightbackground='#353945',highlightthickness=1);panel.pack(fill='x',pady=(0,12));head=tk.Frame(panel,bg='#20232a');head.pack(fill='x',padx=15,pady=(12,0));self.label(head,a['initials'],17,a['color'],True,bg='#17191f',width=3,height=2).pack(side='left',padx=(0,12));names=tk.Frame(head,bg='#20232a');names.pack(side='left');self.label(names,a['name'],16,'#f0f1f5',True,bg='#20232a').pack(anchor='w');self.label(names,('Installée · '+record.get('version','ZIP')) if installed else 'Non installée',10,'#75d2b8' if installed else '#a4a9b6',bg='#20232a').pack(anchor='w');self.label(panel,('Dernière version : V'+a['version']) if a.get('version') else 'Dernière version : non renseignée',10,'#e1ddf4',bg='#20232a').pack(anchor='w',padx=15,pady=(8,0));self.label(panel,a['description'],10,'#a4a9b6',bg='#20232a',wraplength=610,justify='left').pack(anchor='w',padx=15,pady=8);row=tk.Frame(panel,bg='#20232a');row.pack(fill='x',padx=15,pady=(0,13))
             if installed:
-                ttk.Button(row,text='Ouvrir',style='Accent.TButton',command=lambda k=k:self.launch(k)).pack(side='left',padx=(0,6));ttk.Button(row,text='Mettre à jour (ZIP)',command=lambda a=a:self.install(a)).pack(side='left',padx=3);ttk.Button(row,text='Désinstaller',command=lambda k=k:self.uninstall(k)).pack(side='left',padx=3);ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
-            else:ttk.Button(row,text='Installer',style='Accent.TButton',command=lambda a=a:self.install(a)).pack(side='left')
+                ttk.Button(row,text='Ouvrir',style='Accent.TButton',command=lambda k=k:self.launch(k)).pack(side='left',padx=(0,6));ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',padx=3) if a.get('kind')!='web' else None;ttk.Button(row,text='Restaurer',command=lambda k=k:self.restore(k)).pack(side='left',padx=3);ttk.Button(row,text='Désinstaller',command=lambda k=k:self.uninstall(k)).pack(side='left',padx=3);ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
+            elif a.get('kind')!='web':ttk.Button(row,text='Installer Windows',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left')
             if a.get('url'):ttk.Button(row,text='Version web',command=lambda a=a:webbrowser.open(a['url'])).pack(side='right',padx=5)
+    def check_versions(self):
+        if self.checking_versions:return
+        self.checking_versions=True;self.last_check=time.monotonic()
+        def worker():
+            token=updates.credential()
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                rows=list(pool.map(lambda a:updates.lookup(a,token),self.catalog))
+            self.completed.put(lambda:self.finish_check(token,rows))
+        threading.Thread(target=worker,daemon=True).start()
+    def finish_check(self,token,rows):
+        self.github_token=token;self.metadata={a['id']:v for a,v in zip(self.catalog,rows)};self.checking_versions=False
+        self.status.set('Versions GitHub vérifiées' if token and any(rows) else 'GitHub privé : connecte GitHub CLI ou utilise un ZIP local')
+        self.render()
+        if self.auto and not self.busy:self.update_all(automatic=True)
+    def settings(self):
+        self.auto=messagebox.askyesno('Mises à jour automatiques','Installer automatiquement les packages Windows vérifiés lorsque le logiciel est fermé ?\nLes versions précédentes sont archivées.',default='yes' if self.auto else 'no')
+        PREFS.write_text(json.dumps({'auto':self.auto}),encoding='utf-8');self.status.set('Mises à jour automatiques '+('activées' if self.auto else 'désactivées'))
+    def update_all(self,automatic=False):
+        if self.busy:return
+        for a in self.catalog:
+            k=a['id'];rec=self.state.get(k);pack=self.metadata.get(k,{}).get('pack')
+            if rec and pack and a.get('kind')!='web' and (APPS/k).is_dir() and newer(pack['version'],rec.get('version','')) and not self.running(k):
+                self.install(a,pack=pack,automatic=automatic);return
+        if not automatic:self.status.set('Aucune mise à jour Windows vérifiée disponible (ou application ouverte).')
+    def running(self,k):
+        p=self.processes.get(k)
+        return k in self.servers or bool(p and p.poll() is None) or (k=='dreamstopmotion' and updates.port_busy(8765))
+    def restore(self,k):
+        if self.busy or self.running(k):return
+        choices=sorted(ARCHIVE.glob(k+'-*.json'),reverse=True)
+        if not choices:messagebox.showinfo('Restaurer','Aucune archive V0.4 disponible.');return
+        chosen=filedialog.askopenfilename(title='Choisir la sauvegarde à restaurer',initialdir=ARCHIVE,filetypes=[('Métadonnées de sauvegarde','*.json')]);
+        if not chosen:return
+        meta=Path(chosen).resolve();target=APPS/k
+        if meta not in [p.resolve() for p in choices]:return
+        backup=meta.with_suffix('');old=self.state.copy();current=archive_path(k);moved=False
+        try:
+            record=json.loads(meta.read_text(encoding='utf-8'))
+            if record.get('app',{}).get('id')!=k or not (backup/record['entry']).resolve().is_relative_to(backup.resolve()) or not (backup/record['entry']).is_file():raise ValueError('Sauvegarde invalide')
+            if not messagebox.askyesno('Restaurer','Restaurer V'+record.get('version','')+' ? La version actuelle sera archivée.'):return
+            if target.exists():target.rename(current);moved=True
+            backup.rename(target);self.state[k]=record;save_state(self.state)
+            if moved:current.with_suffix('.json').write_text(json.dumps(old[k]),encoding='utf-8')
+            meta.unlink(missing_ok=True);self.render();self.status.set('Version restaurée. Désactive les mises à jour automatiques pour la conserver.');self.auto=False;PREFS.write_text(json.dumps({'auto':False}),encoding='utf-8')
+        except Exception as e:
+            self.state=old
+            if target.exists() and not backup.exists():target.rename(backup)
+            if moved and current.exists():current.rename(target)
+            messagebox.showerror('Restaurer',str(e))
     def add_app(self):
         if self.busy:return
         name=simpledialog.askstring('Nouvelle application','Nom de l’application :',parent=self.root)
         if not name or not name.strip():return
         name=name.strip();k='custom-'+re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')+'-'+str(time.time_ns())
         a={'id':k,'name':name,'initials':name[:2].upper(),'color':'#a998ff','description':'Application personnalisée','url':''};self.install(a)
-    def install(self,a):
-        if self.busy:return
-        url=a.get('download','');parsed=urllib.parse.urlparse(url);remote=parsed.scheme=='https' and bool(parsed.netloc)
-        use_remote=False
-        if remote:
-            answer=messagebox.askyesnocancel('Installation '+a['name'],'Télécharger et installer cette archive ?\n'+url+'\n\nOui : télécharger · Non : choisir un ZIP local')
+    def install(self,a,pack=None,automatic=False):
+        if self.busy or a.get('kind')=='web':return
+        if self.running(a['id']):
+            if not automatic:messagebox.showinfo('Installation','Ferme d’abord le logiciel et son serveur local.')
+            return
+        use_remote=bool(pack and self.github_token)
+        if use_remote and not automatic:
+            answer=messagebox.askyesnocancel('Installation '+a['name'],'Installer le package GitHub vérifié V'+pack['version']+' ?\nOui : télécharger · Non : choisir un ZIP local')
             if answer is None:return
             use_remote=answer
+        if automatic and not use_remote:return
         filename='' if use_remote else filedialog.askopenfilename(title='Sélectionner une archive fiable de '+a['name'],filetypes=[('Archive ZIP','*.zip')])
         if not use_remote and not filename:return
         if not use_remote and not messagebox.askyesno('Installation','Installer ce ZIP ? Utilise uniquement une archive provenant d’une source fiable. Les anciennes versions seront archivées.'):return
@@ -174,41 +237,36 @@ class Hub:
                 source=filename
                 if use_remote:
                     fd,tmp=tempfile.mkstemp(suffix='.zip',dir=BASE);os.close(fd)
-                    req=urllib.request.Request(url,headers={'User-Agent':'DreamHub/0.3'})
-                    with urllib.request.urlopen(req,timeout=30) as r,open(tmp,'wb') as f:
-                        if urllib.parse.urlparse(r.geturl()).scheme!='https':raise ValueError('Redirection non HTTPS refusée.')
-                        total=0
-                        while True:
-                            chunk=r.read(1024*1024)
-                            if not chunk:break
-                            total+=len(chunk)
-                            if total>4*1024**3:raise ValueError('Téléchargement trop volumineux.')
-                            f.write(chunk)
+                    updates.download(a,pack,tmp,self.github_token)
                     source=tmp
                 extract_safe(source,stage)
             except Exception as exc:self.completed.put(lambda msg=str(exc):self.fail_install(stage,msg));return
             finally:
                 if tmp:Path(tmp).unlink(missing_ok=True)
-            display_name=urllib.parse.unquote(Path(parsed.path).name) if use_remote else filename
-            self.completed.put(lambda:self.finish_install(a,display_name,stage,target,a.get('version','') if use_remote else ''))
+            display_name=a.get('assetName','') if use_remote else filename
+            self.completed.put(lambda:self.finish_install(a,display_name,stage,target,pack['version'] if use_remote else ''))
         threading.Thread(target=worker,daemon=True).start()
     def fail_install(self,stage,msg):
         shutil.rmtree(stage,ignore_errors=True);self.busy=False;self.status.set('Installation annulée');messagebox.showerror('Erreur',msg)
     def finish_install(self,a,filename,stage,target,remote_version=''):
         k=a['id'];backup=None;new_moved=False;old=self.state.copy()
         try:
-            entry=find_entry(stage)
+            entry=stage/'start.py' if a['id']=='dreamstopmotion' and (stage/'start.py').is_file() else find_entry(stage)
             if not entry:
                 selected=filedialog.askopenfilename(title='Choisir le fichier de lancement dans le dossier extrait',initialdir=stage,filetypes=[('Programmes et pages','*.exe *.bat *.cmd *.py *.html'),('Tous les fichiers','*.*')]);entry=Path(selected) if selected else None
             if not entry or not entry.resolve().is_relative_to(stage.resolve()) or entry.suffix.lower() not in ('.exe','.bat','.cmd','.py','.html','.htm'):raise ValueError('Aucun fichier de lancement valide sélectionné.')
-            rel=str(entry.relative_to(stage));self.stop_app(k)
-            if target.exists():backup=archive_path(k);target.rename(backup)
+            rel=str(entry.relative_to(stage));
+            if self.running(k):raise ValueError('Application ouverte pendant le téléchargement.')
+            self.stop_app(k)
+            if target.exists():
+                backup=archive_path(k);target.rename(backup)
+                if k in old:backup.with_suffix('.json').write_text(json.dumps(old[k]),encoding='utf-8')
             stage.rename(target);new_moved=True;version=Path(filename).stem;match=re.search(r'(?i)v(\d+(?:\.\d+)+)',version);version=remote_version or (match.group(1) if match else version)
             self.state[k]={'app':a,'entry':rel,'version':version};save_state(self.state);self.status.set(a['name']+' installée.');self.busy=False;self.render()
         except Exception as e:
             self.state=old
             if new_moved and target.exists():shutil.rmtree(target,ignore_errors=True)
-            if backup and backup.exists() and not target.exists():backup.rename(target)
+            if backup and backup.exists() and not target.exists():backup.rename(target);backup.with_suffix('.json').unlink(missing_ok=True)
             self.fail_install(stage,str(e))
     def stop_app(self,k):
         if k in self.servers:self.servers.pop(k).shutdown()
