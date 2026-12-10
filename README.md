@@ -1,6 +1,6 @@
-# DreamHub V0.6
+# DreamHub V0.7
 
-Catalogue de 12 programmes, catégories Image, Vidéo, Animation, Audio, Jeux vidéo, Documents, Web & SEO, Utilitaires et Autres (multi-catégories), avec filtres Web, Windows, Android et frameworks, favoris et préférence locale pour masquer les prototypes. DreamHub lui-même reste le lanceur. DWCDB, Animyou-Gestion, les anciens dépôts DreamRythmo et les outils internes ne sont pas publiés. Les URL Workers des nouveaux outils sont dérivées de leurs configurations Wrangler et doivent être confirmées sur Cloudflare. DreamDrive et DreamEngine sont des projets, pas des PWA.
+Catalogue de 11 programmes, catégories Image, Vidéo, Animation, Audio, Jeux vidéo, Documents, Web & SEO, Utilitaires et Autres (multi-catégories), avec filtres Web, Windows, Android et frameworks, favoris et préférence locale pour masquer les prototypes. DreamHub lui-même reste le lanceur. DWCDB, Animyou-Gestion, les anciens dépôts DreamRythmo et les outils internes ne sont pas publiés. Les URL Workers des nouveaux outils sont dérivées de leurs configurations Wrangler et doivent être confirmées sur Cloudflare. DreamDrive est un projet Android, pas une PWA. DreamEngine est exclu du catalogue et de la découverte automatique.
 
 ## Désinstallation
 Les applications Windows installées disposent du bouton Désinstaller à côté d'Ouvrir ; le gestionnaire archive les fichiers après confirmation. Chaque carte Web dispose également d'un bouton Désinstaller, qui affiche des instructions adaptées à la plateforme. Une PWA d'une autre origine ne peut pas être détectée ou désinstallée directement par le Hub. Les projets Android et frameworks ne sont pas assimilés à des packages Windows.

@@ -66,18 +66,18 @@
   },
   {
     "id": "medialoot",
-    "name": "MediaLoot",
-    "initials": "ML",
+    "name": "DreamMedia",
+    "initials": "DM",
     "color": "#79adff",
     "category": "Multimédia",
     "description": "Outils de gestion et de conversion de médias.",
-    "version": "0.15.0",
-    "url": "https://medialoot.animyou.workers.dev/",
+    "version": "0.16",
+    "url": "https://dreammedia.animyou.workers.dev/",
     "download": "",
-    "githubRepo": "Vincentdesloover/MediaLoot",
+    "githubRepo": "Vincentdesloover/DreamMedia",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-08",
+    "knownAt": "2026-12-10",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
@@ -217,29 +217,6 @@
     "development": true,
     "categories": [
       "Documents"
-    ]
-  },
-  {
-    "id": "dreamengine",
-    "name": "DreamEngine",
-    "initials": "DE",
-    "color": "#91b7ee",
-    "category": "Jeux vidéo",
-    "description": "Framework professionnel pour Construct 3.",
-    "version": "",
-    "kind": "project",
-    "url": "",
-    "githubRepo": "Vincentdesloover/DreamEngine",
-    "sourcePath": "README.md",
-    "sourceFormat": "readme",
-    "knownAt": "2026-12-10",
-    "assetName": "",
-    "download": "",
-    "releasedAt": "",
-    "development": true,
-    "projectUrl": "https://github.com/Vincentdesloover/DreamEngine",
-    "categories": [
-      "Jeux vidéo"
     ]
   },
   {

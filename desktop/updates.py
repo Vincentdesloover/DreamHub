@@ -12,7 +12,7 @@ def credential():
     except (OSError,subprocess.SubprocessError):return ''
 def request(url,token,accept):
     if not url.startswith(API):raise ValueError('Source GitHub interdite')
-    r=urllib.request.Request(url,headers={'Accept':accept,'User-Agent':'DreamHub/0.6','X-GitHub-Api-Version':'2022-11-28'})
+    r=urllib.request.Request(url,headers={'Accept':accept,'User-Agent':'DreamHub/0.7','X-GitHub-Api-Version':'2022-11-28'})
     if token:r.add_unredirected_header('Authorization','Bearer '+token)
     return r
 def read(url,token,accept='application/vnd.github+json'):

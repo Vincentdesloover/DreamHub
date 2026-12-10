@@ -220,29 +220,6 @@
     ]
   },
   {
-    "id": "dreamengine",
-    "name": "DreamEngine",
-    "initials": "DE",
-    "color": "#91b7ee",
-    "category": "Jeux vidéo",
-    "description": "Framework professionnel pour Construct 3.",
-    "version": "",
-    "kind": "project",
-    "url": "",
-    "githubRepo": "Vincentdesloover/DreamEngine",
-    "sourcePath": "README.md",
-    "sourceFormat": "readme",
-    "knownAt": "2026-12-10",
-    "assetName": "",
-    "download": "",
-    "releasedAt": "",
-    "development": true,
-    "projectUrl": "https://github.com/Vincentdesloover/DreamEngine",
-    "categories": [
-      "Jeux vidéo"
-    ]
-  },
-  {
     "id": "dreamdrive",
     "name": "DreamDrive",
     "initials": "DD",
