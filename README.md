@@ -1,5 +1,7 @@
 # DreamHub V0.85
 
+Menu latéral épuré : toutes les applications, favoris et catégories uniquement. Le téléchargement du gestionnaire Windows reste accessible dans la fenêtre d’installation d’une application Windows. Le numéro de version reste sous le logo, sans répétition en bas du menu.
+
 Connexion locale automatique au gestionnaire Windows, sans code manuel. Première connexion : confirmation dans la fenêtre native, valable pour ce navigateur jusqu’à révocation. Le serveur local n’écoute que 127.0.0.1 et accepte uniquement l’origine officielle du Hub. Les demandes d’autorisation expirent et sont à usage unique. Télécharge DreamHub-Desktop.zip, extrais-le et lance INSTALL-DREAMHUB.bat (Python 3.10+ requis). Le démarrage Windows est facultatif. Pour les releases privées, GitHub CLI doit déjà être connecté ou un jeton de lecture local doit être configuré. Avec un package vérifié disponible, le bouton Installer lance le téléchargement directement ; sinon le gestionnaire propose un ZIP local de confiance. Les mises à jour automatiques, archives et confirmations de désinstallation sont conservées. Chrome/Edge peuvent demander une autorisation d’accès au réseau local. Le navigateur ne peut pas lancer un gestionnaire absent ni désinstaller une PWA tierce.
 
 # DreamHub V0.8
