@@ -3,6 +3,7 @@ import json, os, re, shutil, stat, subprocess, sys, tempfile, threading, time, w
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 import secrets, hmac, queue, urllib.request, urllib.parse
 import updates
+from pairing import Pairing, trusted_request, ORIGIN, HOST
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler
 import tkinter as tk
@@ -15,7 +16,6 @@ for p in (APPS, ARCHIVE): p.mkdir(parents=True, exist_ok=True)
 CATALOG = Path(__file__).with_name('catalog.json')
 TOKEN_FILE=BASE/'connection-token.txt'
 PREFS=BASE/'settings.json'
-ORIGIN='https://dreamhub.animyou.workers.dev'
 def get_token():
     if TOKEN_FILE.exists():
         token=TOKEN_FILE.read_text(encoding='utf-8').strip()
@@ -32,31 +32,56 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def reply(self,status,data):
         body=json.dumps(data,ensure_ascii=False).encode('utf-8');self.send_response(status);self.cors();self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def cors(self):
-        origin=self.headers.get('Origin','')
-        if origin==ORIGIN or re.fullmatch(r'http://(?:localhost|127\.0\.0\.1):\d+',origin):
-            self.send_header('Access-Control-Allow-Origin',origin);self.send_header('Vary','Origin')
-        self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type, X-DreamHub-Token');self.send_header('Access-Control-Allow-Private-Network','true')
+        if self.trusted():
+            self.send_header('Access-Control-Allow-Origin',ORIGIN);self.send_header('Vary','Origin')
+            self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers','Content-Type, X-DreamHub-Token, X-DreamHub-Pair')
+            self.send_header('Access-Control-Allow-Private-Network','true')
+    def trusted(self):
+        return trusted_request(self.headers.get('Host'),self.headers.get('Origin'))
     def do_OPTIONS(self):
+        if not self.trusted():self.reply(403,{'error':'Origine refusée'});return
         self.send_response(204);self.cors();self.end_headers()
     def authorized(self):
-        if self.headers.get('Host')!='127.0.0.1:47831' or not hmac.compare_digest(self.headers.get('X-DreamHub-Token','').encode('utf-8'),self.server.hub.token.encode('utf-8')):
+        if not self.trusted() or not hmac.compare_digest(self.headers.get('X-DreamHub-Token','').encode('utf-8'),self.server.hub.token.encode('utf-8')):
             self.reply(403,{'error':'Connexion refusée'});return False
         return True
+    def read_json(self):
+        n=int(self.headers.get('Content-Length','0'))
+        if not 0<n<=8192 or self.headers.get('Content-Type','').split(';')[0].strip()!='application/json':raise ValueError()
+        d=json.loads(self.rfile.read(n))
+        if not isinstance(d,dict):raise ValueError()
+        return d
     def do_GET(self):
+        if self.path=='/hello':
+            if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
+            self.reply(200,{'agent':'DreamHub','version':'0.85','pairing':True});return
         if not self.authorized():return
         if self.path!='/state':self.reply(404,{});return
         self.reply(200,self.server.hub.snapshot)
     def do_POST(self):
+        hub=self.server.hub
+        if self.path in ('/pair/request','/pair/status'):
+            if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
+            try:d=self.read_json()
+            except (ValueError,TypeError):self.reply(400,{'error':'Requête invalide'});return
+            if self.path=='/pair/request':
+                challenge=hub.pairing.request()
+                if not challenge:self.reply(429,{'error':'Une autorisation est déjà en cours'});return
+                self.reply(200,{'challenge':challenge});return
+            challenge=d.get('challenge')
+            if not isinstance(challenge,str) or not re.fullmatch(r'[A-Za-z0-9_-]{43}',challenge):self.reply(400,{'error':'Demande invalide'});return
+            self.reply(200,hub.pairing.status(challenge,hub.token));return
         if not self.authorized():return
         if self.path!='/action':self.reply(404,{});return
         try:
-            n=int(self.headers.get('Content-Length','0'))
-            if not 0<n<=8192:raise ValueError()
-            d=json.loads(self.rfile.read(n));k=d['id'];op=d['op']
+            d=self.read_json();k=d['id'];op=d['op']
             if not isinstance(k,str) or not re.fullmatch(r'[a-z0-9-]{1,120}',k) or op not in ('install','launch','uninstall','update_all'):raise ValueError()
-            for field in ('download','version'):
-                if not isinstance(d.get(field,''),str):raise ValueError()
-            self.server.hub.requests.put_nowait(d)
+            if op=='update_all':
+                if k!='all':raise ValueError()
+            elif not any(a['id']==k and a.get('kind')=='desktop' for a in hub.catalog):raise ValueError()
+            if hub.busy or hub.bridge_busy or hub.pending_install:raise ValueError()
+            hub.requests.put_nowait({'id':k,'op':op})
         except (ValueError,KeyError,TypeError,queue.Full):self.reply(400,{'error':'Requête invalide ou opération en cours'});return
         self.reply(202,{'accepted':True})
 
@@ -103,31 +128,43 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 class Hub:
     def __init__(self,root):
-        self.root=root;self.catalog=json.loads(CATALOG.read_text(encoding='utf-8'));self.state=load_state();self.servers={};self.processes={};self.busy=False;self.bridge_busy=False;self.token=get_token();self.requests=queue.Queue(maxsize=1);self.completed=queue.Queue();self.snapshot={};self.bridge=None;self.metadata={};self.github_token='';self.checking_versions=False;self.last_check=0
+        self.root=root;self.catalog=json.loads(CATALOG.read_text(encoding='utf-8'));self.state=load_state();self.servers={};self.processes={};self.busy=False;self.bridge_busy=False;self.token=get_token();self.pairing=Pairing();self.pair_prompt=False;self.pending_install=None;self.requests=queue.Queue(maxsize=1);self.completed=queue.Queue();self.snapshot={};self.bridge=None;self.metadata={};self.github_token='';self.checking_versions=False;self.last_check=0
         try:self.auto=bool(json.loads(PREFS.read_text(encoding='utf-8')).get('auto',True))
         except (OSError,ValueError,TypeError):self.auto=True
-        root.title('DreamHub Desktop 0.7');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
+        root.title('DreamHub Desktop 0.85');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
         self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#343743',foreground='#f0f1f5',padding=(11,7),borderwidth=0,font=('Segoe UI',10));self.style.map('TButton',background=[('active','#474b5a')]);self.style.configure('Accent.TButton',background='#b0a0ff',foreground='#17132a');self.style.map('Accent.TButton',background=[('active','#c4b9ff')]);self.style.configure('TScrollbar',background='#343743',troughcolor='#15171c',borderwidth=0)
         sidebar=tk.Frame(root,bg='#111318',width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
-        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.7',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
-        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Copier le code de connexion',command=self.copy_token).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
+        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.85',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
+        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ouvrir DreamHub web',command=lambda:webbrowser.open(ORIGIN)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Révoquer les connexions',command=self.revoke_connections).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
         main=tk.Frame(root,bg='#15171c');main.pack(side='left',fill='both',expand=True,padx=28,pady=22)
         self.label(main,'Applications',29,'#f4f5f7',True).pack(anchor='w');
         categorybar=tk.Frame(main,bg='#15171c');categorybar.pack(fill='x',pady=(8,0));self.label(categorybar,'Catégorie',11,'#a4a9b6').pack(side='left',padx=(0,8));self.category_var=tk.StringVar(value='Toutes');selector=ttk.Combobox(categorybar,textvariable=self.category_var,values=('Toutes','Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'),state='readonly',width=20);selector.pack(side='left');selector.bind('<<ComboboxSelected>>',lambda e:self.select_category())
         self.label(main,'Ouvre tes outils web et gère les packages Windows de confiance.',11,'#a4a9b6').pack(anchor='w',pady=(2,19))
         self.status=tk.StringVar(value='Prêt');self.label(main,'',10,'#aaa4cf',textvariable=self.status).pack(side='bottom',anchor='w',pady=8)
         content=tk.Frame(main,bg='#15171c');content.pack(fill='both',expand=True);self.canvas=tk.Canvas(content,bg='#15171c',highlightthickness=0);self.canvas.pack(side='left',fill='both',expand=True);scroll=ttk.Scrollbar(content,orient='vertical',command=self.canvas.yview);scroll.pack(side='right',fill='y');self.canvas.configure(yscrollcommand=scroll.set);self.cards=tk.Frame(self.canvas,bg='#15171c');self.window=self.canvas.create_window((0,0),window=self.cards,anchor='nw');self.cards.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')));self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(self.window,width=e.width));root.bind_all('<MouseWheel>',lambda e:self.canvas.yview_scroll(int(-e.delta/120),'units'));self.only=False;self.hide_dev=False;self.category_filter='';self.render();self.start_bridge();self.tick();self.root.after(500,self.check_versions)
-    def copy_token(self):
-        self.root.clipboard_clear();self.root.clipboard_append(self.token);self.status.set('Code copié. Colle-le dans DreamHub web (sur ton propre site uniquement).')
+    def revoke_connections(self):
+        if not messagebox.askyesno('Sécurité','Révoquer les autorisations de connexion au navigateur ?'):
+            return
+        token=secrets.token_urlsafe(32)
+        TOKEN_FILE.write_text(token,encoding='utf-8');self.token=token;self.pairing.clear()
+        self.status.set('Connexions révoquées. Une nouvelle autorisation sera nécessaire.')
     def start_bridge(self):
         try:
             self.bridge=ThreadingHTTPServer(('127.0.0.1',47831),BridgeHandler);self.bridge.hub=self;threading.Thread(target=self.bridge.serve_forever,daemon=True).start()
         except OSError:self.status.set('Connexion web indisponible : port 47831 occupé.')
     def tick(self):
+        challenge=self.pairing.next_prompt() if not self.pair_prompt else None
+        if challenge:
+            self.pair_prompt=True
+            try:
+                self.root.lift();self.root.focus_force()
+                approved=messagebox.askyesno('Autoriser DreamHub','Autoriser https://dreamhub.animyou.workers.dev à gérer les applications Windows de ce PC ?\n\nLa connexion sera mémorisée dans ce navigateur. Tu peux la révoquer dans le gestionnaire.',parent=self.root,default='no')
+                self.pairing.decide(challenge,approved)
+            finally:self.pair_prompt=False
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy,'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.7'}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.85'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None
@@ -142,9 +179,9 @@ class Hub:
                     if d['op']!='update_all':self.root.lift();self.root.focus_force()
                     if d['op']=='install':
                         if a.get('kind')!='desktop':raise ValueError('Cette application ne dispose pas d’une installation Windows.')
-                        self.install(a,pack=self.metadata.get(k,{}).get('pack'))
+                        self.install_from_web(a)
                     elif d['op']=='launch' and k in self.state:
-                        if messagebox.askyesno('DreamHub web','Ouvrir '+a['name']+' ?'):self.launch(k)
+                        self.launch(k)
                     elif d['op']=='uninstall' and k in self.state:self.uninstall(k)
                 except Exception as e:self.status.set(str(e));messagebox.showerror('DreamHub',str(e))
                 finally:self.bridge_busy=False
@@ -187,7 +224,9 @@ class Hub:
         self.github_token=token;self.metadata={a['id']:v for a,v in zip(self.catalog,rows)};self.checking_versions=False
         self.status.set('Versions GitHub vérifiées' if token and any(rows) else 'GitHub privé : connecte GitHub CLI ou utilise un ZIP local')
         self.render()
-        if self.auto and not self.busy:self.update_all(automatic=True)
+        if self.pending_install:
+            a=self.pending_install;self.pending_install=None;self.install_from_web(a)
+        elif self.auto and not self.busy:self.update_all(automatic=True)
     def settings(self):
         self.auto=messagebox.askyesno('Mises à jour automatiques','Installer automatiquement les packages Windows vérifiés lorsque le logiciel est fermé ?\nLes versions précédentes sont archivées.',default='yes' if self.auto else 'no')
         PREFS.write_text(json.dumps({'auto':self.auto}),encoding='utf-8');self.status.set('Mises à jour automatiques '+('activées' if self.auto else 'désactivées'))
@@ -229,6 +268,16 @@ class Hub:
         if not name or not name.strip():return
         name=name.strip();k='custom-'+re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')+'-'+str(time.time_ns())
         a={'id':k,'name':name,'initials':name[:2].upper(),'color':'#a998ff','description':'Application personnalisée','url':''};self.install(a)
+    def install_from_web(self,a):
+        pack=self.metadata.get(a['id'],{}).get('pack')
+        if pack and self.github_token:
+            if self.running(a['id']):messagebox.showinfo('Installation','Ferme d’abord le logiciel.');return
+            self.install(a,pack=pack,automatic=True);return
+        self.status.set('Package GitHub non disponible · sélection ZIP locale')
+        if self.checking_versions or not self.last_check:
+            self.pending_install=a;self.status.set('Vérification du package GitHub…');self.check_versions();return
+        if not messagebox.askyesno('Installation','Aucun package GitHub vérifié accessible. Connecte GitHub CLI (gh auth login), puis vérifie les versions, ou choisis un ZIP local de confiance. Choisir un ZIP maintenant ?'):return
+        self.install(a)
     def install(self,a,pack=None,automatic=False):
         if self.busy or a.get('kind')!='desktop':return
         if self.running(a['id']):
@@ -307,6 +356,7 @@ class Hub:
         except Exception as e:messagebox.showerror('Lancement',str(e))
     def uninstall(self,k):
         if self.busy:return
+        if self.running(k):messagebox.showinfo('Désinstallation','Ferme d’abord l’application.');return
         if not messagebox.askyesno('Désinstaller','Retirer cette application ? Son dossier complet sera déplacé dans Archives pour préserver les fichiers et projets éventuels.'):return
         target=APPS/k;backup=archive_path(k);old=self.state.copy()
         try:
