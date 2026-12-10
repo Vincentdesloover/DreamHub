@@ -12,16 +12,20 @@ def credential():
     except (OSError,subprocess.SubprocessError):return ''
 def request(url,token,accept):
     if not url.startswith(API):raise ValueError('Source GitHub interdite')
-    r=urllib.request.Request(url,headers={'Accept':accept,'User-Agent':'DreamHub/0.4','X-GitHub-Api-Version':'2022-11-28'})
+    r=urllib.request.Request(url,headers={'Accept':accept,'User-Agent':'DreamHub/0.5','X-GitHub-Api-Version':'2022-11-28'})
     if token:r.add_unredirected_header('Authorization','Bearer '+token)
     return r
 def read(url,token,accept='application/vnd.github+json'):
     with urllib.request.urlopen(request(url,token,accept),timeout=10) as r:
         return r.read(2*1024*1024).decode('utf-8')
 def version(text,fmt):
-    if fmt=='json':
+    if fmt in ('json','jsonCompact'):
         v=json.loads(text).get('version','')
+        if fmt=='jsonCompact' and isinstance(v,str) and re.fullmatch(r'0\.0\.\d{1,3}',v):v='0.'+v.split('.')[-1].zfill(3)
         return {'version':v} if isinstance(v,str) and VERSION.fullmatch(v) else None
+    if fmt=='readme':
+        m=re.search(r'\bV?(\d+(?:\.\d+){1,3})\b',text.splitlines()[0] if text else '',re.I)
+        return {'version':m[1]} if m else None
     if fmt=='release':
         m=re.search(r"\bversion\s*:\s*['\"](\d+(?:\.\d+){1,3})['\"]",text)
         c=re.search(r"\bchannel\s*:\s*['\"]([^'\"]+)['\"]",text)

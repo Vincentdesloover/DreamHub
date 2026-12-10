@@ -10,6 +10,8 @@ assert 'Authorization' not in r.headers and r.unredirected_hdrs.get('Authorizati
 assert updates.public_metadata({'x':{'pack':{'version':'1.2','releasedAt':'','assetId':1,'digest':'private'}}})=={'x':{'pack':{'version':'1.2','releasedAt':''}}}
 with zipfile.ZipFile('public/DreamHub-Desktop.zip') as z:
     assert z.testzip() is None
-    for name in ['dreamhub.py','updates.py','catalog.json','README.txt','START-DREAMHUB.bat']:
+    for name in ['dreamhub.py','updates.py','catalog.json','README.txt','START-DREAMHUB.bat','icon-192.png']:
         assert z.read(name)==(pathlib.Path('desktop')/name).read_bytes(),name
+assert updates.version('{"version":"0.0.10"}','jsonCompact')=={'version':'0.010'}
+assert updates.version('# DreamDrive V0.012 — prototype','readme')=={'version':'0.012'}
 print('Desktop metadata and ZIP: OK')

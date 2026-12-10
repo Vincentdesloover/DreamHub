@@ -1,7 +1,8 @@
 import catalog from './public/catalog.json';
 const valid = v => typeof v==='string' && /^\d+(?:\.\d+){1,3}$/.test(v);
 function extract(s,format){
- if(format==='json'){try{const v=JSON.parse(s).version;return valid(v)?{version:v}:null}catch{return null}}
+ if(format==='json'||format==='jsonCompact'){try{let v=JSON.parse(s).version;if(format==='jsonCompact'&&/^0\.0\.\d{1,3}$/.test(v))v='0.'+v.split('.').at(-1).padStart(3,'0');return valid(v)?{version:v}:null}catch{return null}}
+ if(format==='readme'){const m=s.split('\n')[0].match(/\bV?(\d+(?:\.\d+){1,3})\b/i);return m?{version:m[1]}:null}
  const m=format==='release'?s.match(/\bversion\s*:\s*['"](\d+(?:\.\d+){1,3})['"]/i):s.match(/<title[^>]*>[^<]*?\bv?(\d+(?:\.\d+){1,3})(?:\s+(Beta|Alpha|RC))?[^<]*<\/title>/i);
  if(!m)return null;return {version:m[1],channel:m[2]||(format==='release'?s.match(/\bchannel\s*:\s*['"]([^'"]+)['"]/)?.[1]:'')||''};
 }
@@ -12,11 +13,11 @@ async function get(url,headers={}){
 async function probe(a,env){
  let web=null,source=null,pack=null;
  if(a.url){
-   try{web=extract(await get(new URL('version.json',a.url)), 'json')}catch{}
+   try{web=extract(await get(new URL(a.versionPath||'version.json',a.url)), 'json')}catch{}
    if(!web)try{web=extract(await get(a.url),'title')}catch{}
  }
  if(env.GITHUB_READ_TOKEN){
-   const h={Authorization:'Bearer '+env.GITHUB_READ_TOKEN,'User-Agent':'DreamHub/0.4',Accept:'application/vnd.github.raw+json'};
+   const h={Authorization:'Bearer '+env.GITHUB_READ_TOKEN,'User-Agent':'DreamHub/0.5',Accept:'application/vnd.github.raw+json'};
    try{source=extract(await get('https://api.github.com/repos/'+a.githubRepo+'/contents/'+a.sourcePath+'?ref=main',h),a.sourceFormat)}catch{}
    if(a.assetName)try{
      const d=JSON.parse(await get('https://api.github.com/repos/'+a.githubRepo+'/releases/latest',{...h,Accept:'application/vnd.github+json'}));
@@ -27,14 +28,46 @@ async function probe(a,env){
  }
  return {id:a.id,web,source,pack};
 }
+
+const OWNER='Vincentdesloover';
+const reserved=new Set([...catalog.map(a=>a.id),...catalog.map(a=>a.githubRepo.split('/').at(-1).toLowerCase().replace(/[^a-z0-9]/g,'')),'dreamhub','dwcdb','animyougestion','dreamrythmov10','dreamrythmo','shotmaker']);
+const safeAppURL=value=>typeof value==='string'&&/^https:\/\/[a-z0-9-]+\.animyou\.workers\.dev\/?$/.test(value)?value.replace(/\/?$/,'/'):'';
+function discoveryCard(repo,manifest){
+ const name=String(repo?.name||''),id=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(repo?.owner?.login?.toLowerCase()!==OWNER.toLowerCase()||repo.archived||repo.fork||!/^Dream[A-Za-z0-9-]{1,60}$/i.test(name)||reserved.has(id))return null;
+ if(!manifest||manifest.publish!==true||manifest.kind!=='web')return null;
+ const url=safeAppURL(manifest.url);if(!url)return null;
+ const label=typeof manifest.name==='string'?manifest.name.trim():name;
+ if(!/^Dream[A-Za-z0-9 _-]{1,60}$/i.test(label))return null;
+ return {id,name:label,initials:label.slice(0,2).toUpperCase(),color:'#91b7ee',category:typeof manifest.category==='string'?manifest.category.slice(0,60):'Dream Suite',description:typeof manifest.description==='string'?manifest.description.slice(0,240):'Application Dream Suite',kind:'web',url,version:valid(manifest.version)?manifest.version:'',development:manifest.development===true,discovered:true};
+}
+async function discover(env){
+ const h={'User-Agent':'DreamHub/0.5',Accept:'application/vnd.github+json',...(env.GITHUB_READ_TOKEN?{Authorization:'Bearer '+env.GITHUB_READ_TOKEN}:{})};
+ try{
+  const query=encodeURIComponent('user:'+OWNER+' topic:dreamhub archived:false fork:false');
+  const list=JSON.parse(await get('https://api.github.com/search/repositories?q='+query+'&per_page=6',h));
+  const result=await Promise.all((list.items||[]).slice(0,6).map(async repo=>{
+   const name=String(repo.name||'');if(repo.owner?.login?.toLowerCase()!==OWNER.toLowerCase()||repo.archived||repo.fork||!/^Dream[A-Za-z0-9-]{1,60}$/i.test(name)||reserved.has(name.toLowerCase().replace(/[^a-z0-9]/g,'')))return null;
+   try{const m=JSON.parse(await get('https://api.github.com/repos/'+OWNER+'/'+name+'/contents/dreamhub.json?ref='+encodeURIComponent(repo.default_branch||'main'),{...h,Accept:'application/vnd.github.raw+json'}));return discoveryCard(repo,m)}catch{return null}
+  }));
+  return result.filter(Boolean);
+ }catch{return []}
+}
+async function probeDiscovered(a){
+ let web=null;try{web=extract(await get(new URL('version.json',a.url)),'json')}catch{}
+ if(!web)try{web=extract(await get(a.url),'title')}catch{}
+ return {id:a.id,web,source:null,pack:null};
+}
+
 export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(u.pathname!=='/api/catalog')return env.ASSETS.fetch(request);
  if(request.method!=='GET')return new Response('Method not allowed',{status:405});
- const key=new Request(u.origin+'/api/catalog');
+ const key=new Request(u.origin+'/api/catalog?v=05');
  const cache=caches.default;
  const cached=await cache.match(key); if(cached)return cached;
- const apps=await Promise.all(catalog.map(a=>probe(a,env)));
- const response=Response.json({apps,checkedAt:new Date().toISOString()},{headers:{'Cache-Control':'public, max-age=120','X-Content-Type-Options':'nosniff'}});
+ const [known,discovered]=await Promise.all([Promise.all(catalog.map(a=>probe(a,env))),discover(env)]);
+ const apps=known.concat(await Promise.all(discovered.map(probeDiscovered)));
+ const response=Response.json({apps,discovered,checkedAt:new Date().toISOString()},{headers:{'Cache-Control':'public, max-age=120','X-Content-Type-Options':'nosniff'}});
  ctx.waitUntil(cache.put(key,response.clone()));return response;
 }};
