@@ -312,4 +312,10 @@ class Hub:
         self.root.destroy()
 
 if __name__=='__main__':
-    root=tk.Tk();Hub(root);root.mainloop()
+    root=tk.Tk()
+    try:
+        icon=tk.PhotoImage(file=str(Path(__file__).with_name('icon-192.png')))
+        root.iconphoto(True,icon)
+    except tk.TclError:
+        pass
+    Hub(root);root.mainloop()
