@@ -15,7 +15,10 @@
     "knownAt": "2026-12-08",
     "sourcePath": "package.json",
     "sourceFormat": "json",
-    "kind": "web"
+    "kind": "web",
+    "categories": [
+      "Audio"
+    ]
   },
   {
     "id": "dreamstopmotion",
@@ -33,7 +36,11 @@
     "knownAt": "2026-12-08",
     "sourcePath": "web/index.html",
     "sourceFormat": "title",
-    "kind": "desktop"
+    "kind": "desktop",
+    "categories": [
+      "Animation",
+      "Vidéo"
+    ]
   },
   {
     "id": "dreamtoon",
@@ -51,7 +58,11 @@
     "knownAt": "2026-12-08",
     "sourcePath": "package.json",
     "sourceFormat": "json",
-    "kind": "web"
+    "kind": "web",
+    "categories": [
+      "Animation",
+      "Image"
+    ]
   },
   {
     "id": "medialoot",
@@ -69,7 +80,11 @@
     "knownAt": "2026-12-08",
     "sourcePath": "package.json",
     "sourceFormat": "json",
-    "kind": "web"
+    "kind": "web",
+    "categories": [
+      "Vidéo",
+      "Audio"
+    ]
   },
   {
     "id": "dreamgame",
@@ -88,7 +103,10 @@
     "knownAt": "2026-12-08",
     "assetName": "",
     "download": "",
-    "development": true
+    "development": true,
+    "categories": [
+      "Jeux vidéo"
+    ]
   },
   {
     "id": "shotmaker",
@@ -105,7 +123,11 @@
     "sourceFormat": "title",
     "knownAt": "2026-12-10",
     "assetName": "",
-    "download": ""
+    "download": "",
+    "categories": [
+      "Vidéo",
+      "Animation"
+    ]
   },
   {
     "id": "dreamaudio",
@@ -125,7 +147,10 @@
     "download": "",
     "releasedAt": "",
     "channel": "Preview",
-    "development": true
+    "development": true,
+    "categories": [
+      "Audio"
+    ]
   },
   {
     "id": "dreamkey",
@@ -143,7 +168,12 @@
     "knownAt": "2026-12-10",
     "assetName": "",
     "download": "",
-    "releasedAt": ""
+    "releasedAt": "",
+    "categories": [
+      "Image",
+      "Vidéo",
+      "Animation"
+    ]
   },
   {
     "id": "dreamseo",
@@ -162,7 +192,10 @@
     "assetName": "",
     "download": "",
     "releasedAt": "",
-    "versionPath": "api/status"
+    "versionPath": "api/status",
+    "categories": [
+      "Web & SEO"
+    ]
   },
   {
     "id": "dreamtexte",
@@ -181,7 +214,10 @@
     "assetName": "",
     "download": "",
     "releasedAt": "",
-    "development": true
+    "development": true,
+    "categories": [
+      "Documents"
+    ]
   },
   {
     "id": "dreamengine",
@@ -201,7 +237,10 @@
     "download": "",
     "releasedAt": "",
     "development": true,
-    "projectUrl": "https://github.com/Vincentdesloover/DreamEngine"
+    "projectUrl": "https://github.com/Vincentdesloover/DreamEngine",
+    "categories": [
+      "Jeux vidéo"
+    ]
   },
   {
     "id": "dreamdrive",
@@ -221,6 +260,9 @@
     "download": "",
     "releasedAt": "",
     "development": true,
-    "projectUrl": "https://github.com/Vincentdesloover/DreamDrive/actions"
+    "projectUrl": "https://github.com/Vincentdesloover/DreamDrive/actions",
+    "categories": [
+      "Utilitaires"
+    ]
   }
 ]

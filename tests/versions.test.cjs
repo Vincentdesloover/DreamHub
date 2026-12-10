@@ -33,3 +33,22 @@ test('formats spécifiques et découverte avec autorisation explicite',()=>{
  assert.equal(discoveryCard(repo,{...m,kind:'desktop'}),null);
  assert.equal(safeAppURL('https://dreamfuture.animyou.workers.dev@evil.example/'),'');
 });
+
+test('catégories créatives et désinstallation adaptée à la plateforme',()=>{
+ const allowed=['Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'];
+ assert.ok(catalog.every(a=>a.categories.length&&a.categories.every(c=>allowed.includes(c))));
+ assert.deepEqual(catalog.find(a=>a.id==='dreamkey').categories,['Image','Vidéo','Animation']);
+ const src=fs.readFileSync('public/app.js','utf8');
+ const html=fs.readFileSync('public/index.html','utf8');
+ const {appCategories,uninstallInstructions}=new Function(src.slice(src.indexOf('const CATEGORIES='),src.indexOf('let categoryFilter='))+'\nreturn {appCategories,uninstallInstructions};')();
+ assert.deepEqual(appCategories({categories:['Audio','invalid']}),['Audio']);
+ assert.deepEqual(appCategories({category:'inconnu'}),['Autres']);
+ assert.match(uninstallInstructions('android'),/Android/);
+ assert.match(uninstallInstructions('ios'),/iPhone/);
+ assert.match(uninstallInstructions('desktop'),/chrome:\/\/apps/);
+ assert.ok(html.includes('id="appUninstallHelp"'));
+ assert.ok(src.includes("button('Désinstaller','secondary danger',()=>showAppUninstall(a))"));
+ const r={name:'DreamFuture',owner:{login:'Vincentdesloover'}};
+ const a=discoveryCard(r,{publish:true,kind:'web',url:'https://dreamfuture.animyou.workers.dev/',categories:['Audio','invalid','Audio']});
+ assert.deepEqual(a.categories,['Audio']);
+});

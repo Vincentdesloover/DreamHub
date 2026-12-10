@@ -8,3 +8,6 @@
 .appicon.has-suite-icon{background:transparent;border:0;border-radius:0}.appicon .suite-icon{display:block;width:100%;height:100%;object-fit:contain}
 
 .setting-check{display:flex!important;align-items:center;gap:10px}.setting-check input{width:auto;accent-color:var(--accent)}.dev-label{color:#e0c58b}#appCount{font-size:12px;margin-top:3px}
+
+/* V0.6: creative categories and adjacent launch / uninstall controls */
+aside{overflow-y:auto;gap:12px}aside nav{gap:2px}aside nav button{padding:8px 12px}#categories button{padding-left:22px}.side-bottom{margin-top:auto}.app .actions{align-items:center}.app .actions .danger{color:#e6aaaa;border:1px solid #67464c}.app .actions .danger:hover{background:#422b32;color:#ffd2d2}.app .actions .tiny{flex-basis:100%}.app .actions .primary,.app .actions .danger{white-space:nowrap}#appUninstallHelp .actions{align-items:center}#appUninstallHelp form{margin:0}@media(max-width:760px){aside{overflow:visible}aside nav{display:flex;flex-wrap:wrap;overflow:visible}#categories button{padding:7px 10px}aside #categories{border-top:1px solid var(--line);padding-top:8px}.app .actions .primary,.app .actions .danger{flex:1}}

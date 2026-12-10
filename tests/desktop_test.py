@@ -15,3 +15,5 @@ with zipfile.ZipFile('public/DreamHub-Desktop.zip') as z:
 assert updates.version('{"version":"0.0.10"}','jsonCompact')=={'version':'0.010'}
 assert updates.version('# DreamDrive V0.012 — prototype','readme')=={'version':'0.012'}
 print('Desktop metadata and ZIP: OK')
+
+assert all(a.get('categories') for a in __import__('json').loads(pathlib.Path('desktop/catalog.json').read_text(encoding='utf-8')))
