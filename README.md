@@ -1,3 +1,7 @@
+# DreamHub V0.8
+
+Le catalogue et sa recherche s’affichent directement, sans bandeau supérieur ni barre Gestionnaire Windows. Les catégories, favoris, commandes par application et vérifications automatiques restent disponibles.
+
 # DreamHub V0.7
 
 Catalogue de 11 programmes, catégories Image, Vidéo, Animation, Audio, Jeux vidéo, Documents, Web & SEO, Utilitaires et Autres (multi-catégories), avec filtres Web, Windows, Android et frameworks, favoris et préférence locale pour masquer les prototypes. DreamHub lui-même reste le lanceur. DWCDB, Animyou-Gestion, les anciens dépôts DreamRythmo et les outils internes ne sont pas publiés. Les URL Workers des nouveaux outils sont dérivées de leurs configurations Wrangler et doivent être confirmées sur Cloudflare. DreamDrive est un projet Android, pas une PWA. DreamEngine est exclu du catalogue et de la découverte automatique.
