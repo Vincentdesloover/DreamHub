@@ -34,20 +34,19 @@ test('formats spécifiques et découverte avec autorisation explicite',()=>{
  assert.equal(safeAppURL('https://dreamfuture.animyou.workers.dev@evil.example/'),'');
 });
 
-test('catégories créatives et désinstallation adaptée à la plateforme',()=>{
+test('catégories et lanceur compact',()=>{
  const allowed=['Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'];
  assert.ok(catalog.every(a=>a.categories.length&&a.categories.every(c=>allowed.includes(c))));
  assert.deepEqual(catalog.find(a=>a.id==='dreamkey').categories,['Image','Vidéo','Animation']);
  const src=fs.readFileSync('public/app.js','utf8');
  const html=fs.readFileSync('public/index.html','utf8');
- const {appCategories,uninstallInstructions}=new Function(src.slice(src.indexOf('const CATEGORIES='),src.indexOf('let categoryFilter='))+'\nreturn {appCategories,uninstallInstructions};')();
+ const {appCategories}=new Function(src.slice(src.indexOf('const CATEGORIES='),src.indexOf('let categoryFilter='))+'\nreturn {appCategories};')();
  assert.deepEqual(appCategories({categories:['Audio','invalid']}),['Audio']);
  assert.deepEqual(appCategories({category:'inconnu'}),['Autres']);
- assert.match(uninstallInstructions('android'),/Android/);
- assert.match(uninstallInstructions('ios'),/iPhone/);
- assert.match(uninstallInstructions('desktop'),/chrome:\/\/apps/);
- assert.ok(html.includes('id="appUninstallHelp"'));
- assert.ok(src.includes("button('Désinstaller','secondary danger',()=>showAppUninstall(a))"));
+ assert.doesNotMatch(html+src,/appUninstall|Désinstaller/);
+ assert.ok(src.includes("top.append(launch,star,more)"));
+ assert.ok(src.includes("launch.replaceChildren(icon,"));
+ assert.ok(src.includes("more.setAttribute('aria-expanded'"));
  const r={name:'DreamFuture',owner:{login:'Vincentdesloover'}};
  const a=discoveryCard(r,{publish:true,kind:'web',url:'https://dreamfuture.animyou.workers.dev/',categories:['Audio','invalid','Audio']});
  assert.deepEqual(a.categories,['Audio']);
@@ -63,6 +62,43 @@ test('icônes PWA versionnées et identité stable',()=>{
 
 test('trois nouvelles icônes et retrait de DreamEngine',()=>{for(const n of ['DreamDrive','DreamMedia','DreamToon']) assert.ok(fs.existsSync('public/icons/'+n+'.svg'));assert.equal(discoveryCard({name:'DreamEngine',owner:{login:'Vincentdesloover'}},{publish:true,kind:'web',url:'https://dreamengine.animyou.workers.dev/'}),null);});
 
-test('V0.85 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.85'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
+test('V0.86 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.86'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
 
-test('menu latéral épuré V0.85',()=>{const html=fs.readFileSync('public/index.html','utf8');const side=html.match(/<aside>([\s\S]*?)<\/aside>/)[1];assert.deepEqual([...side.matchAll(/data-filter="([^"]+)"/g)].map(m=>m[1]),['all','favorites']);assert.ok(!/GESTION LOCALE|Gestionnaire Windows|Version 0\.85/.test(side));assert.equal([...side.matchAll(/data-category=/g)].length,9);assert.ok(html.includes('id="pair"'));assert.ok(html.includes('href="DreamHub-Desktop.zip?v=085"'));});
+test('menu latéral épuré V0.86',()=>{const html=fs.readFileSync('public/index.html','utf8');const side=html.match(/<aside>([\s\S]*?)<\/aside>/)[1];assert.deepEqual([...side.matchAll(/data-filter="([^"]+)"/g)].map(m=>m[1]),['all','favorites']);assert.ok(!/GESTION LOCALE|Gestionnaire Windows|Version 0\.85/.test(side));assert.equal([...side.matchAll(/data-category=/g)].length,9);assert.ok(html.includes('id="pair"'));assert.ok(html.includes('href="DreamHub-Desktop.zip?v=086"'));});
+
+test('lancement, favoris et détails indépendants sur chaque ligne',()=>{
+ const src=fs.readFileSync('public/app.js','utf8');
+ function element(){
+   return {children:[],value:'',classList:{add(){}},style:{setProperty(){}},
+     setAttribute(k,v){this[k]=v},append(...nodes){this.children.push(...nodes)},
+     replaceChildren(...nodes){this.children=nodes}};
+ }
+ const nodes={cards:element(),search:element(),appCount:element()};
+ const events=[];
+ const run=new Function('document','localStorage','apps','action',src.slice(0,src.indexOf('async function localRequest'))+
+   'catalog=apps;render();return ()=>{connected=true;local={dreamstopmotion:{version:"1"}};render()}');
+ const connect=run({createElement:element,getElementById:id=>nodes[id]},
+   {getItem:()=>null,setItem(){}},catalog,(a,op)=>events.push([a.id,op]));
+ const rows=()=>nodes.cards.children;
+ assert.equal(rows().length,catalog.length);
+ for(const [i,row] of rows().entries()){
+   const [top,details]=row.children;
+   const [launch,star,more]=top.children;
+   assert.equal(launch.children[1].textContent,catalog[i].name);
+   assert.equal(launch.children[0].children.length,1);
+   if(catalog[i].url)assert.equal(launch.href,catalog[i].url);
+   assert.equal(details.hidden,true);
+   more.onclick();assert.equal(details.hidden,false);
+   more.onclick();assert.equal(details.hidden,true);
+ }
+ const i=catalog.findIndex(a=>a.kind==='desktop');
+ rows()[i].children[0].children[0].onclick();
+ assert.equal(rows()[i].children[1].hidden,false);
+ rows()[i].children[0].children[1].onclick();
+ assert.equal(rows()[i].children[0].children[1]['aria-pressed'],'true');
+ assert.deepEqual(events,[]);
+ connect();
+ rows()[i].children[0].children[0].onclick();
+ assert.deepEqual(events,[['dreamstopmotion','launch']]);
+ nodes.search.value='DreamKey';connect();assert.equal(rows().length,1);
+});

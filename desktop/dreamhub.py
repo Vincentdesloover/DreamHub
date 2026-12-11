@@ -55,7 +55,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/hello':
             if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
-            self.reply(200,{'agent':'DreamHub','version':'0.85','pairing':True});return
+            self.reply(200,{'agent':'DreamHub','version':'0.86','pairing':True});return
         if not self.authorized():return
         if self.path!='/state':self.reply(404,{});return
         self.reply(200,self.server.hub.snapshot)
@@ -131,11 +131,16 @@ class Hub:
         self.root=root;self.catalog=json.loads(CATALOG.read_text(encoding='utf-8'));self.state=load_state();self.servers={};self.processes={};self.busy=False;self.bridge_busy=False;self.token=get_token();self.pairing=Pairing();self.pair_prompt=False;self.pending_install=None;self.requests=queue.Queue(maxsize=1);self.completed=queue.Queue();self.snapshot={};self.bridge=None;self.metadata={};self.github_token='';self.checking_versions=False;self.last_check=0
         try:self.auto=bool(json.loads(PREFS.read_text(encoding='utf-8')).get('auto',True))
         except (OSError,ValueError,TypeError):self.auto=True
-        root.title('DreamHub Desktop 0.85');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
+        self.expanded=set()
+        self.icons={}
+        self.favorite_file=BASE/'favorites.json'
+        try:self.favorites=set(json.loads(self.favorite_file.read_text(encoding='utf-8')))
+        except (OSError,ValueError,TypeError):self.favorites=set()
+        root.title('DreamHub Desktop 0.86');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
         self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#343743',foreground='#f0f1f5',padding=(11,7),borderwidth=0,font=('Segoe UI',10));self.style.map('TButton',background=[('active','#474b5a')]);self.style.configure('Accent.TButton',background='#b0a0ff',foreground='#17132a');self.style.map('Accent.TButton',background=[('active','#c4b9ff')]);self.style.configure('TScrollbar',background='#343743',troughcolor='#15171c',borderwidth=0)
         sidebar=tk.Frame(root,bg='#111318',width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
-        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.85',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
-        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ouvrir DreamHub web',command=lambda:webbrowser.open(ORIGIN)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Révoquer les connexions',command=self.revoke_connections).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
+        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.86',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
+        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='★  Favoris',command=lambda:self.set_filter('favorites')).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ouvrir DreamHub web',command=lambda:webbrowser.open(ORIGIN)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Révoquer les connexions',command=self.revoke_connections).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
         main=tk.Frame(root,bg='#15171c');main.pack(side='left',fill='both',expand=True,padx=28,pady=22)
         self.label(main,'Applications',29,'#f4f5f7',True).pack(anchor='w');
         categorybar=tk.Frame(main,bg='#15171c');categorybar.pack(fill='x',pady=(8,0));self.label(categorybar,'Catégorie',11,'#a4a9b6').pack(side='left',padx=(0,8));self.category_var=tk.StringVar(value='Toutes');selector=ttk.Combobox(categorybar,textvariable=self.category_var,values=('Toutes','Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'),state='readonly',width=20);selector.pack(side='left');selector.bind('<<ComboboxSelected>>',lambda e:self.select_category())
@@ -164,7 +169,7 @@ class Hub:
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.85'}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.86'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None
@@ -193,24 +198,68 @@ class Hub:
         self.hide_dev=not self.hide_dev;self.render()
     def select_category(self):
         value=self.category_var.get();self.category_filter='' if value=='Toutes' else value;self.render()
-    def web_uninstall_help(self,a):
-        messagebox.showinfo('Désinstaller '+a['name'],'Ouvre cette application installée depuis le menu Démarrer, puis son menu (⋯) et choisis Désinstaller. Tu peux aussi utiliser chrome://apps ou edge://apps dans ton navigateur.\n\nDreamHub ne peut pas désinstaller directement une PWA ni vérifier sa présence. Conserve les données du site si tu souhaites garder tes projets.')
+    def toggle_favorite(self,k):
+        self.favorites.symmetric_difference_update({k})
+        self.favorite_file.write_text(json.dumps(sorted(self.favorites)),encoding='utf-8')
+        self.render()
+
+    def toggle_details(self,k):
+        self.expanded.symmetric_difference_update({k})
+        self.render()
+
+    def open_program(self,a,installed):
+        k=a['id']
+        if installed:self.launch(k)
+        elif a.get('url') or a.get('projectUrl'):webbrowser.open(a.get('url') or a['projectUrl'])
+        else:
+            self.expanded.add(k)
+            self.render()
+
     def render(self):
         for w in self.cards.winfo_children():w.destroy()
         catalog=self.catalog
         for a in catalog:
             k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(source or pack or a).get('version','')};
-            if self.only and not installed:continue
+            if self.only is True and not installed:continue
+            if self.only=='favorites' and k not in self.favorites:continue
             if self.hide_dev and a.get('development') and not installed:continue
             if self.category_filter and self.category_filter not in a.get('categories',['Autres']):continue
-            panel=tk.Frame(self.cards,bg='#20232a',highlightbackground='#353945',highlightthickness=1);panel.pack(fill='x',pady=(0,12));head=tk.Frame(panel,bg='#20232a');head.pack(fill='x',padx=15,pady=(12,0));self.label(head,a['initials'],17,a['color'],True,bg='#17191f',width=3,height=2).pack(side='left',padx=(0,12));names=tk.Frame(head,bg='#20232a');names.pack(side='left');self.label(names,a['name'],16,'#f0f1f5',True,bg='#20232a').pack(anchor='w');self.label(names,('Installée · '+record.get('version','ZIP')) if installed else {'web':'Web / PWA','android':'Android · prototype','project':'Framework','desktop':'Non installée'}.get(a.get('kind'),'Non installée'),10,'#75d2b8' if installed else '#a4a9b6',bg='#20232a').pack(anchor='w');self.label(panel,('Dernière version : V'+a['version']) if a.get('version') else 'Dernière version : non renseignée',10,'#e1ddf4',bg='#20232a').pack(anchor='w',padx=15,pady=(8,0));self.label(panel,a['description'],10,'#a4a9b6',bg='#20232a',wraplength=610,justify='left').pack(anchor='w',padx=15,pady=8);row=tk.Frame(panel,bg='#20232a');row.pack(fill='x',padx=15,pady=(0,13))
+            bg='#20232a'
+            panel=tk.Frame(self.cards,bg=bg)
+            panel.pack(fill='x',pady=(0,5))
+            head=tk.Frame(panel,bg=bg)
+            head.pack(fill='x',padx=6,pady=3)
+            if k not in self.icons:
+                try:self.icons[k]=tk.PhotoImage(file=str(CATALOG.with_name(k+'.png')))
+                except tk.TclError:self.icons[k]=None
+            style=dict(bg=bg,activebackground='#39364e',activeforeground='white',
+                       relief='flat',bd=0,cursor='hand2',highlightthickness=0)
+            tk.Button(head,text='−' if k in self.expanded else '+',width=3,fg='#ccd1dc',
+                      font=('Segoe UI',14),command=lambda k=k:self.toggle_details(k),**style).pack(side='right')
+            tk.Button(head,text='★' if k in self.favorites else '☆',width=3,
+                      fg='#ffcf70' if k in self.favorites else '#ccd1dc',font=('Segoe UI Symbol',14),
+                      command=lambda k=k:self.toggle_favorite(k),**style).pack(side='right')
+            tk.Button(head,text='   '+a['name'],image=self.icons[k],compound='left',anchor='w',
+                      fg='#f4f5f7',font=('Segoe UI',11,'bold'),
+                      command=lambda a=a,i=installed:self.open_program(a,i),**style).pack(fill='x')
+            if k not in self.expanded:continue
+            platform={'web':'Web','android':'Android','project':'Framework','desktop':'Windows'}.get(a['kind'],'')
+            info=platform+' · '+('V'+a['version'] if a['version'] else 'Version inconnue')
+            if installed:info+=' · Installée '+record.get('version','ZIP')
+            self.label(panel,info,10,'#c4b8ff',bg=bg).pack(anchor='w',padx=14)
+            description=self.label(panel,a['description'],10,'#bfc4cf',bg=bg,justify='left')
+            description.pack(anchor='w',padx=14,pady=(3,10))
+            panel.bind('<Configure>',lambda e,d=description:d.configure(wraplength=max(180,e.width-32)))
+            row=tk.Frame(panel,bg=bg)
+            row.pack(fill='x',padx=12)
             if installed:
-                ttk.Button(row,text='Ouvrir',style='Accent.TButton',command=lambda k=k:self.launch(k)).pack(side='left',padx=(0,6));ttk.Button(row,text='Désinstaller',command=lambda k=k:self.uninstall(k)).pack(side='left',padx=3);ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',padx=3) if a.get('kind')=='desktop' else None;ttk.Button(row,text='Restaurer',command=lambda k=k:self.restore(k)).pack(side='left',padx=3);ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
-            elif a.get('kind')=='desktop':ttk.Button(row,text='Installer Windows',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left')
-            if a.get('url'):
-                ttk.Button(row,text='Ouvrir',style='Accent.TButton',command=lambda a=a:webbrowser.open(a['url'])).pack(side='left',padx=(0,6))
-                if a.get('kind')=='web' and not installed:ttk.Button(row,text='Désinstaller',command=lambda a=a:self.web_uninstall_help(a)).pack(side='left',padx=3)
-            if a.get('projectUrl'):ttk.Button(row,text='Builds Android' if a['kind']=='android' else 'Projet GitHub',command=lambda a=a:webbrowser.open(a['projectUrl'])).pack(side='right',padx=5)
+                if a['kind']=='desktop':
+                    ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
+                ttk.Button(row,text='Restaurer',command=lambda k=k:self.restore(k)).pack(side='left',padx=4)
+                ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
+            elif a['kind']=='desktop':
+                ttk.Button(row,text='Installer Windows',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
+
     def check_versions(self):
         if self.checking_versions:return
         self.checking_versions=True;self.last_check=time.monotonic()

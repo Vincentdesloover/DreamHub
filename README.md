@@ -1,3 +1,7 @@
+# DreamHub V0.86
+
+Le lanceur web et Windows affiche une ligne par programme. Le logo et le nom ouvrent l’application disponible. L’étoile mémorise les favoris sur chaque interface. Le bouton + affiche les détails et les options d’installation ou de mise à jour. DreamDrive renvoie aux builds Android.
+
 # DreamHub V0.85
 
 Menu latéral épuré : toutes les applications, favoris et catégories uniquement. Le téléchargement du gestionnaire Windows reste accessible dans la fenêtre d’installation d’une application Windows. Le numéro de version reste sous le logo, sans répétition en bas du menu.
@@ -11,9 +15,6 @@ Le catalogue et sa recherche s’affichent directement, sans bandeau supérieur 
 # DreamHub V0.7
 
 Catalogue de 11 programmes, catégories Image, Vidéo, Animation, Audio, Jeux vidéo, Documents, Web & SEO, Utilitaires et Autres (multi-catégories), avec filtres Web, Windows, Android et frameworks, favoris et préférence locale pour masquer les prototypes. DreamHub lui-même reste le lanceur. DWCDB, Animyou-Gestion, les anciens dépôts DreamRythmo et les outils internes ne sont pas publiés. Les URL Workers des nouveaux outils sont dérivées de leurs configurations Wrangler et doivent être confirmées sur Cloudflare. DreamDrive est un projet Android, pas une PWA. DreamEngine est exclu du catalogue et de la découverte automatique.
-
-## Désinstallation
-Les applications Windows installées disposent du bouton Désinstaller à côté d'Ouvrir ; le gestionnaire archive les fichiers après confirmation. Chaque carte Web dispose également d'un bouton Désinstaller, qui affiche des instructions adaptées à la plateforme. Une PWA d'une autre origine ne peut pas être détectée ou désinstallée directement par le Hub. Les projets Android et frameworks ne sont pas assimilés à des packages Windows.
 
 ## Découverte automatique
 Un futur dépôt Dream* appartenant à Vincentdesloover peut apparaître automatiquement dans le Hub web : ajouter le topic GitHub `dreamhub` et un fichier racine `dreamhub.json` contenant par exemple `{"publish":true,"kind":"web","name":"DreamFuture","url":"https://dreamfuture.animyou.workers.dev/","version":"0.001","development":true,"categories":["Image"],"description":"Nouvelle application"}`. Ce fichier constitue une autorisation explicite de publier les champs du catalogue. Seules les URL HTTPS *.animyou.workers.dev à la racine sont acceptées. Aucune découverte n'autorise une installation Windows automatique. Les métadonnées des dépôts non approuvés ne sont jamais renvoyées au navigateur. Le secret facultatif GITHUB_READ_TOKEN reste côté Worker ; les dépôts privés doivent être accessibles à ce jeton pour être découverts. La recherche est limitée à six candidats par actualisation pour respecter les limites Worker. Les entrées statiques restent disponibles en cas d'échec GitHub. Les versions sont distinguées selon leur origine : Web déployé, GitHub ou dernière valeur connue.

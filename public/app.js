@@ -3,8 +3,7 @@ const $=id=>document.getElementById(id),read=(k,f)=>{try{return JSON.parse(local
 const API='http://127.0.0.1:47831';
 const CATEGORIES=["Image","Vidéo","Animation","Audio","Jeux vidéo","Documents","Web & SEO","Utilitaires","Autres"];
 function appCategories(a){const values=Array.isArray(a.categories)?a.categories.filter(c=>CATEGORIES.includes(c)):[];return values.length?values:CATEGORIES.includes(a.category)?[a.category]:['Autres']}
-function uninstallInstructions(platform){if(platform==='ios')return 'Sur iPhone ou iPad, appuie longtemps sur l’icône de cette application sur l’écran d’accueil, puis choisis Supprimer l’app ou Supprimer le signet.';if(platform==='android')return 'Sur Android, appuie longtemps sur l’icône de cette application, puis choisis Désinstaller ou Supprimer selon le type de raccourci.';return 'Dans Chrome ou Edge, ouvre l’application installée depuis le menu Démarrer, puis son menu (⋯) et choisis Désinstaller. Tu peux aussi ouvrir le gestionnaire des applications du navigateur (chrome://apps ou edge://apps) et sélectionner cette application.'}
-function showAppUninstall(a){$('appUninstallTitle').textContent='Désinstaller '+a.name;const ua=navigator.userAgent||'';const platform=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/i.test(ua)?'android':'desktop';$('appUninstallInstructions').textContent=uninstallInstructions(platform);$('appUninstallOpen').href=safeURL(a.url);$('appUninstallHelp').showModal()}
+const expanded = new Set();
 let categoryFilter='',discovered=[],catalog=[], favorites=new Set(read('dreamhub-favorites',[])),filter='all',token=read('dreamhub-agent-token',''),connected=false,local={},busy=false,pending=null,checking=false,agentStatus='',agentCatalog={},agentAuto=false,refreshing=false;
 function safeURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}}
 const create=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -14,9 +13,50 @@ function dateLabel(s){if(!s)return '';const d=new Date(s);return Number.isNaN(d.
 function newer(a,b){const parse=s=>String(s||'').match(/^v?(\d+(?:\.\d+)*)(?:[-+].*)?$/i)?.[1].split('.').map(Number);const x=parse(a),y=parse(b);if(!x||!y)return false;for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 function render(){const target=$('cards');target.replaceChildren();const q=$('search').value.trim().toLowerCase();const apps=catalog.filter(a=>(filter!=='favorites'||favorites.has(a.id))&&(filter!=='installed'||local[a.id])&&(filter!=='online'||a.kind==='web')&&(!['desktop','android','project'].includes(filter)||a.kind===filter)&&(!categoryFilter||appCategories(a).includes(categoryFilter))&&`${a.name} ${a.description} ${a.category} ${appCategories(a).join(' ')}`.toLowerCase().includes(q));
 $('appCount').textContent=apps.length+' application'+(apps.length===1?'':'s');
-for(const a of apps){const record=connected?local[a.id]:null,update=record&&a.packageVersion&&newer(a.packageVersion,record.version);const card=create('article','app'),top=create('div','app-top'),icon=create('div','appicon',a.initials);icon.style.setProperty('--appcolor',a.color);const suiteIcon={"dreamdrive":"DreamDrive","dreammedia":"DreamMedia","medialoot":"DreamMedia","dreamtoon":"DreamToon","dreamgame":"DreamGame","dreamaudio":"DreamAudio","dreamdirector":"DreamDirector","shotmaker":"DreamDirector","dreamhub":"DreamHub","dreamkey":"DreamKey","dreamrythmo":"DreamRythmo","dreamseo":"DreamSEO","dreamstopmotion":"DreamStopMotion","dreamtext":"DreamText","dreamtexte":"DreamText"}[String(a.id||a.name).toLowerCase().replace(/[^a-z0-9]/g,'')];if(suiteIcon){const img=create('img','suite-icon');img.src='icons/'+suiteIcon+'.svg';img.alt='';img.onerror=()=>{icon.classList.remove('has-suite-icon');icon.textContent=a.initials};icon.classList.add('has-suite-icon');icon.replaceChildren(img);}const name=create('div');name.append(create('h3','',a.name),create('div','category',appCategories(a).join(' · ')+' · '+({web:'Web',desktop:'Windows',android:'Android',project:'Framework'}[a.kind]||a.kind)));const star=button(favorites.has(a.id)?'★':'☆','star',()=>{favorites.has(a.id)?favorites.delete(a.id):favorites.add(a.id);write('dreamhub-favorites',[...favorites]);render()});star.title='Favori';star.setAttribute('aria-label',`Favori ${a.name}`);star.setAttribute('aria-pressed',String(favorites.has(a.id)));top.append(icon,name,star);
-const meta=create('div','version');meta.append(create('strong','',a.version?'Dernière version : V'+a.version.replace(/^v/i,''):'Dernière version : non renseignée'),create('span','',a.versionOrigin||'Dernière version connue (non vérifiée en ligne)'));if(a.packageVersion)meta.append(create('span','','Package Windows : V'+a.packageVersion));if(a.kind==='desktop'&&connected&&agentStatus)meta.append(create('span','agent-app-status',agentStatus));if(a.channel)meta.append(create('span','',a.channel));if(a.development)meta.append(create('span','dev-label','En développement'));const state=create('div','state '+(update?'available':record?'installed':''),record?(update?'Mise à jour disponible · installée : V'+record.version:'Installée · V'+record.version):a.kind==='web'?'Installation PWA gérée par le navigateur':a.kind==='android'?'APK de développement · installation sur Android':a.kind==='project'?'Framework / projet · pas de PWA':connected?(a.packageVersion?'Prête à installer · package vérifié':'Non installée · package local ou GitHub'):'Gestionnaire Windows requis');
-const actions=create('div','actions');if(record){actions.append(button('Ouvrir','primary',()=>action(a,'launch'),busy));actions.append(button('Désinstaller','secondary danger',()=>action(a,'uninstall'),busy));if(update)actions.append(button('Mettre à jour','primary',()=>action(a,'install'),busy));}else if(a.kind==='desktop')actions.append(button('Installer','primary',()=>action(a,'install'),busy));if(safeURL(a.url)){actions.append(link('Ouvrir',safeURL(a.url),'primary'));if(a.kind==='web'&&!record){const uninstall=button('Désinstaller','secondary danger',()=>showAppUninstall(a));uninstall.title='Instructions de désinstallation de '+a.name;actions.append(uninstall)}}if(a.kind==='web')actions.append(create('span','muted tiny','Installation et désinstallation via le navigateur'));if((a.kind==='project'||a.kind==='android')&&safeURL(a.projectUrl))actions.append(link(a.kind==='android'?'Voir les builds Android':'Voir le projet GitHub',safeURL(a.projectUrl),'secondary'));card.append(top,create('p','',a.description),meta,state,actions);target.append(card)}if(!apps.length)target.append(create('p','empty','Aucune application correspondante.'));}
+for(const a of apps){const record=connected?local[a.id]:null,update=record&&a.packageVersion&&newer(a.packageVersion,record.version);const card=create('article','app'),top=create('div','app-top'),icon=create('span','appicon',a.initials);icon.style.setProperty('--appcolor',a.color);const suiteIcon={"dreamdrive":"DreamDrive","dreammedia":"DreamMedia","medialoot":"DreamMedia","dreamtoon":"DreamToon","dreamgame":"DreamGame","dreamaudio":"DreamAudio","dreamdirector":"DreamDirector","shotmaker":"DreamDirector","dreamhub":"DreamHub","dreamkey":"DreamKey","dreamrythmo":"DreamRythmo","dreamseo":"DreamSEO","dreamstopmotion":"DreamStopMotion","dreamtext":"DreamText","dreamtexte":"DreamText"}[String(a.id||a.name).toLowerCase().replace(/[^a-z0-9]/g,'')];if(suiteIcon){const img=create('img','suite-icon');img.src='icons/'+suiteIcon+'.svg';img.alt='';img.onerror=()=>{icon.classList.remove('has-suite-icon');icon.textContent=a.initials};icon.classList.add('has-suite-icon');icon.replaceChildren(img);}
+  const details=create('div','details');
+  details.id='details-'+a.id;
+  const more=button('','more',()=>toggleDetails(details.hidden));
+  more.setAttribute('aria-controls',details.id);
+  function toggleDetails(open){
+    if(open) expanded.add(a.id);
+    else expanded.delete(a.id);
+    details.hidden=!open;
+    more.textContent=open?'−':'+';
+    more.title=(open?'Masquer les informations sur ':'Plus d’informations sur ')+a.name;
+    more.setAttribute('aria-label',more.title);
+    more.setAttribute('aria-expanded',String(open));
+  }
+  toggleDetails(expanded.has(a.id));
+  const url=safeURL(a.url)||safeURL(a.projectUrl);
+  const launch=record ? button('','launch',()=>action(a,'launch'),busy)
+    : url ? link('',url,'launch') : button('','launch',()=>toggleDetails(true));
+  launch.title=(record||safeURL(a.url)?'Ouvrir ':url?'Voir le projet ':'Informations et installation de ')+a.name;
+  icon.setAttribute('aria-hidden','true');
+  launch.replaceChildren(icon,create('span','name',a.name));
+  const star=button(favorites.has(a.id)?'★':'☆','star',()=>{
+    if(favorites.has(a.id)) favorites.delete(a.id);
+    else favorites.add(a.id);
+    write('dreamhub-favorites',[...favorites]);
+    render();
+  });
+  star.title='Favori '+a.name;
+  star.setAttribute('aria-label',star.title);
+  star.setAttribute('aria-pressed',String(favorites.has(a.id)));
+  top.append(launch,star,more);
+  const category=appCategories(a).join(' · ')+' · '+({web:'Web',desktop:'Windows',android:'Android',project:'Framework'}[a.kind]||a.kind);
+  const meta=create('div','version');meta.append(create('strong','',a.version?'Dernière version : V'+a.version.replace(/^v/i,''):'Dernière version : non renseignée'),create('span','',a.versionOrigin||'Dernière version connue (non vérifiée en ligne)'));if(a.packageVersion)meta.append(create('span','','Package Windows : V'+a.packageVersion));if(a.kind==='desktop'&&connected&&agentStatus)meta.append(create('span','agent-app-status',agentStatus));if(a.channel)meta.append(create('span','',a.channel));if(a.development)meta.append(create('span','dev-label','En développement'));const state=create('div','state '+(update?'available':record?'installed':''),record?(update?'Mise à jour disponible · installée : V'+record.version:'Installée · V'+record.version):a.kind==='web'?'Installation PWA gérée par le navigateur':a.kind==='android'?'APK de développement · installation sur Android':a.kind==='project'?'Framework / projet · pas de PWA':connected?(a.packageVersion?'Prête à installer · package vérifié':'Non installée · package local ou GitHub'):'Gestionnaire Windows requis');
+
+  details.append(create('strong','category',category),create('p','',a.description),meta,state);
+  if(a.kind==='desktop'&&(!record||update)){
+    details.append(button(update?'Mettre à jour':'Installer','primary',()=>action(a,'install'),busy));
+  }
+  if(safeURL(a.projectUrl)) details.append(link(a.kind==='android'?'Voir les builds Android':'Voir le projet GitHub',safeURL(a.projectUrl),'secondary'));
+  card.append(top,details);
+  target.append(card);
+}
+if(!apps.length)target.append(create('p','empty','Aucune application correspondante.'));
+}
 async function localRequest(path,body,credential=token,pair=false){
  const headers=pair?{'X-DreamHub-Pair':'1'}:{'X-DreamHub-Token':credential};
  if(body!==undefined)headers['Content-Type']='application/json';
@@ -39,10 +79,10 @@ async function connectAgent(interactive=false){
      }
      let hello;
      try{hello=await localRequest('/hello',undefined,'',true)}catch{
-       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.85, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
+       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.86, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
        return false
      }
-     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.85.',true);return false}
+     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.86.',true);return false}
      if(!interactive&&autoAttempted)return false;
      autoAttempted=true;
      pairMessage('Autorise la connexion dans la fenêtre DreamHub Desktop sur ton PC.',true);
@@ -61,7 +101,7 @@ async function connectAgent(interactive=false){
        if(result.status==='denied'||result.status==='expired'){pairMessage('Autorisation refusée ou expirée. Tu peux réessayer.',interactive||$('pair').open);return false}
      }
      pairMessage('Autorisation expirée. Réessaie.',interactive||$('pair').open);return false
-   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.85 est ouvert et réessaie.');return false}
+   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.86 est ouvert et réessaie.');return false}
  })().finally(()=>{pairingFlight=null});
  return pairingFlight
 }
@@ -108,7 +148,7 @@ async function load(){
    const r=await fetch('catalog.json',{cache:'no-store'});if(!r.ok)throw Error();
    const list=await r.json();if(!Array.isArray(list))throw Error();baseCatalog=list;
    applyMetadata();render();
-   try{const response=await fetch('/api/catalog',{cache:'no-store',signal:AbortSignal.timeout(16000)});if(!response.ok)throw Error();const d=await response.json();remote=Object.fromEntries(d.apps.map(a=>[a.id,a]));discovered=Array.isArray(d.discovered)?d.discovered:[];$('notice').textContent='Versions vérifiées quand accessibles · '+discovered.length+' nouveau(x) programme(s) découvert(s).';}
+   try{const response=await fetch('/api/catalog',{cache:'no-store',signal:AbortSignal.timeout(16000)});if(!response.ok)throw Error();const d=await response.json();remote=Object.fromEntries(d.apps.map(a=>[a.id,a]));discovered=Array.isArray(d.discovered)?d.discovered:[];$('notice').textContent='';}
    catch{$('notice').textContent='Vérification en ligne indisponible · dernières informations conservées.';}
    applyMetadata();render();
  }catch{$('notice').textContent='Catalogue indisponible. Réessaie.'}finally{refreshing=false;sync()}

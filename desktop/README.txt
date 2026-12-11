@@ -1,7 +1,7 @@
-DreamHub Desktop V0.85 — Windows
+DreamHub Desktop V0.86 — Windows
 Extraire le ZIP puis lancer INSTALL-DREAMHUB.bat avec Python 3.10+. Installation par utilisateur et démarrage automatique facultatif. Le Hub web détecte le gestionnaire ; confirme une seule fois dans la fenêtre native. Tu peux révoquer les connexions dans le gestionnaire. Aucun code à saisir.
 Python 3.10+ avec Tkinter. Extraire puis lancer START-DREAMHUB.bat.
 Pour les dépôts privés, installer GitHub CLI et lancer gh auth login (ou configurer localement DREAMHUB_GITHUB_TOKEN avec accès Contents en lecture). Ne jamais mettre le token dans le site, le catalogue ou un message. DreamHub réutilise la connexion locale et ne renvoie au site que les versions. Les packages sont téléchargés depuis la Release GitHub privée et vérifiés par SHA-256. Sans Release vérifiable, installer un ZIP local de confiance. Mise à jour automatique toutes les 5 minutes lorsque l'application et son serveur sont fermés, désactivable dans Paramètres. Les anciennes installations sont archivées et restaurables (archives créées par V0.4). Conserver les projets en dehors du dossier d'installation et les exporter avant une mise à jour. La restauration n'annule pas les modifications des données du navigateur.
 La PWA se met à jour depuis son propre site. Le catalogue contient onze outils Web, Windows, Android et frameworks. Seuls les packages Windows du catalogue peuvent être installés localement. Les nouveaux outils Web découverts automatiquement sont visibles dans DreamHub web. Les anciennes installations non autorisées ne sont pas effacées.
 
-Filtre par catégories créatives. Le bouton Désinstaller archive une installation Windows après confirmation ; pour une PWA il affiche les instructions de désinstallation du navigateur. Les données de la PWA restent gérées par le navigateur.
+Clique sur le logo ou le nom pour ouvrir un programme, sur ★ pour les favoris et sur + pour les détails et les options Windows.
