@@ -1,3 +1,7 @@
+# DreamHub V0.87
+
+Catalogue de 15 applications : DreamPhoto, Evolution, PVP et DreamMovie ajoutés. Les versions Web existantes ont été contrôlées le 24 décembre 2026 ; la version Evolution officielle est 0.185, la candidate 0.197 n’est pas promue. PVP 1.00 : installation Windows privée, accessible via recherche dans le Drive authentifié ; aucun identifiant de dossier privé, binaire ou source privée n’est publié. DreamMovie est explicitement un prototype local, sans adresse fictive. Les outils administratifs privés restent hors du catalogue public. L’identité PWA et les favoris sont conservés.
+
 # DreamHub V0.86
 
 Le lanceur web et Windows affiche une ligne par programme. Le logo et le nom ouvrent l’application disponible. L’étoile mémorise les favoris sur chaque interface. Le bouton + affiche les détails et les options d’installation ou de mise à jour. DreamDrive renvoie aux builds Android.

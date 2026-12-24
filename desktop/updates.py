@@ -34,10 +34,10 @@ def version(text,fmt):
     return {'version':m[1],'channel':m[2] or ''} if m else None
 def lookup(a,token):
     out={}
-    if not token:return out
+    if not token or not a.get('githubRepo'):return out
     base=API+a['githubRepo']
     try:
-        source=version(read(base+'/contents/'+a['sourcePath']+'?ref=main',token,'application/vnd.github.raw+json'),a['sourceFormat'])
+        source=version(read(base+'/contents/'+a['sourcePath']+'?ref=main',token,'application/vnd.github.raw+json'),a['sourceFormat']) if a.get('sourcePath') and a.get('sourceFormat') else None
         if source:out['source']=source
     except Exception:pass
     if a.get('assetName'):

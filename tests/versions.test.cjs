@@ -5,7 +5,7 @@ const catalog=JSON.parse(fs.readFileSync('public/catalog.json','utf8'));
 const worker=fs.readFileSync('worker.js','utf8').replace(/^import.*\n/,'').split('export default')[0];
 const {extract,discoveryCard,safeAppURL}=new Function('catalog',worker+'\nreturn {extract,discoveryCard,safeAppURL};')(catalog);
 test('catalogue complet et identique au gestionnaire',()=>{
- assert.deepEqual(catalog.map(x=>x.id),['dreamrythmo','dreamstopmotion','dreamtoon','medialoot','dreamgame','shotmaker','dreamaudio','dreamkey','dreamseo','dreamtexte','dreamdrive']);
+ assert.deepEqual(catalog.map(x=>x.id),['dreamrythmo','dreamstopmotion','dreamtoon','medialoot','dreamgame','shotmaker','dreamaudio','dreamkey','dreamseo','dreamtexte','dreamdrive','dreamphoto','evolution','pvp','dreammovie']);
  assert.deepEqual(catalog,JSON.parse(fs.readFileSync('desktop/catalog.json','utf8')));
  assert.deepEqual(catalog.filter(x=>x.assetName).map(x=>x.id),['dreamstopmotion']);
 });
@@ -15,6 +15,8 @@ test('formats et versions bêta',()=>{
  assert.deepEqual(extract("version:'7.08',channel:'Beta'",'release'),{version:'7.08',channel:'Beta'});
  assert.deepEqual(extract("<title>DreamToon 0.7.24</title>",'title'),{version:'0.7.24',channel:''});
  assert.equal(extract('<title>Dream Rythmo</title>','title'),null);
+ assert.deepEqual(extract('<meta name="version" content="0.185"><title>Evolution</title>','title'),{version:'0.185'});
+ assert.deepEqual(extract('<span id="version">V0.010</span>','title'),{version:'0.010'});
  assert.equal(extract('{"version":"bogus"}','json'),null);
 });
 
@@ -62,9 +64,9 @@ test('icônes PWA versionnées et identité stable',()=>{
 
 test('trois nouvelles icônes et retrait de DreamEngine',()=>{for(const n of ['DreamDrive','DreamMedia','DreamToon']) assert.ok(fs.existsSync('public/icons/'+n+'.svg'));assert.equal(discoveryCard({name:'DreamEngine',owner:{login:'Vincentdesloover'}},{publish:true,kind:'web',url:'https://dreamengine.animyou.workers.dev/'}),null);});
 
-test('V0.86 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.86'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
+test('V0.87 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.87'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
 
-test('menu latéral épuré V0.86',()=>{const html=fs.readFileSync('public/index.html','utf8');const side=html.match(/<aside>([\s\S]*?)<\/aside>/)[1];assert.deepEqual([...side.matchAll(/data-filter="([^"]+)"/g)].map(m=>m[1]),['all','favorites']);assert.ok(!/GESTION LOCALE|Gestionnaire Windows|Version 0\.85/.test(side));assert.equal([...side.matchAll(/data-category=/g)].length,9);assert.ok(html.includes('id="pair"'));assert.ok(html.includes('href="DreamHub-Desktop.zip?v=086"'));});
+test('menu latéral épuré V0.87',()=>{const html=fs.readFileSync('public/index.html','utf8');const side=html.match(/<aside>([\s\S]*?)<\/aside>/)[1];assert.deepEqual([...side.matchAll(/data-filter="([^"]+)"/g)].map(m=>m[1]),['all','favorites']);assert.ok(!/GESTION LOCALE|Gestionnaire Windows|Version 0\.85/.test(side));assert.equal([...side.matchAll(/data-category=/g)].length,9);assert.ok(html.includes('id="pair"'));assert.ok(html.includes('href="DreamHub-Desktop.zip?v=087"'));});
 
 test('lancement, favoris et détails indépendants sur chaque ligne',()=>{
  const src=fs.readFileSync('public/app.js','utf8');
@@ -101,4 +103,17 @@ test('lancement, favoris et détails indépendants sur chaque ligne',()=>{
  rows()[i].children[0].children[0].onclick();
  assert.deepEqual(events,[['dreamstopmotion','launch']]);
  nodes.search.value='DreamKey';connect();assert.equal(rows().length,1);
+});
+
+test('nouveaux outils et séparation des versions privées',()=>{
+ const evo=catalog.find(a=>a.id==='evolution'),pvp=catalog.find(a=>a.id==='pvp'),movie=catalog.find(a=>a.id==='dreammovie');
+ assert.equal(evo.version,'0.185');
+ assert.equal(evo.url,'https://evolution.animyou.workers.dev/');
+ assert.equal(pvp.version,'1.00');
+ assert.ok(pvp.manualInstall && !pvp.assetName && !pvp.githubRepo);
+ assert.ok(pvp.download.startsWith('https://drive.google.com/drive/u/0/search?'));
+ assert.equal(movie.url,''); assert.equal(movie.kind,'project');
+ assert.equal(catalog.find(a=>a.id==='dreamtoon').versionPath,'release.json');
+ assert.equal(catalog.find(a=>a.id==='dreamtoon').version,'0.192');
+ for(const a of catalog)assert.ok(!['dreamengine','dwcdb','animyougestion','dreamweb'].includes(a.id));
 });

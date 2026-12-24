@@ -6,19 +6,20 @@
     "color": "#a28aff",
     "category": "Audio & doublage",
     "description": "Bande rythmo, enregistrement et synchronisation des voix.",
-    "version": "1.6.17",
+    "version": "1.6.24",
     "url": "https://dreamrythmo.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/dream-rythmo-web",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-08",
+    "knownAt": "2026-12-24",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
     "categories": [
       "Audio"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamstopmotion",
@@ -27,20 +28,21 @@
     "color": "#5bd9c0",
     "category": "Animation",
     "description": "Capture image par image, live view et outils de production stop motion.",
-    "version": "0.22",
+    "version": "0.41",
     "url": "",
     "download": "",
     "githubRepo": "Vincentdesloover/DreamStopMotion",
     "assetName": "DreamStopMotion-Windows.zip",
     "releasedAt": "",
-    "knownAt": "2026-12-08",
+    "knownAt": "2026-12-24",
     "sourcePath": "web/index.html",
     "sourceFormat": "title",
     "kind": "desktop",
     "categories": [
       "Animation",
       "Vidéo"
-    ]
+    ],
+    "knownOrigin": "Version des sources GitHub · package Windows à vérifier"
   },
   {
     "id": "dreamtoon",
@@ -48,21 +50,21 @@
     "initials": "DT",
     "color": "#ffb46b",
     "category": "Animation",
-    "description": "Dessin vectoriel, timeline, symboles et animation 2D.",
-    "version": "0.7.24",
+    "description": "Dessin vectoriel, animation 2D et 2.5D, rigging, symboles, Timeline et compositing.",
+    "version": "0.192",
     "url": "https://dreamtoon.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/DreamToon",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-08",
-    "sourcePath": "package.json",
-    "sourceFormat": "json",
+    "knownAt": "2026-12-24",
     "kind": "web",
     "categories": [
       "Animation",
       "Image"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026",
+    "versionPath": "release.json"
   },
   {
     "id": "medialoot",
@@ -77,14 +79,15 @@
     "githubRepo": "Vincentdesloover/DreamMedia",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
     "categories": [
       "Vidéo",
       "Audio"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamgame",
@@ -100,13 +103,14 @@
     "githubRepo": "Vincentdesloover/DreamGame",
     "sourcePath": "release.js",
     "sourceFormat": "release",
-    "knownAt": "2026-12-08",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "development": true,
     "categories": [
       "Jeux vidéo"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "shotmaker",
@@ -115,19 +119,20 @@
     "color": "#e58ab9",
     "category": "Préproduction",
     "description": "Cadrage, décors 2D/3D et storyboards.",
-    "version": "1.56",
+    "version": "1.80",
     "kind": "web",
     "url": "https://dreamdirector.animyou.workers.dev/",
     "githubRepo": "Vincentdesloover/DreamDirector",
     "sourcePath": "index.html",
     "sourceFormat": "title",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "categories": [
       "Vidéo",
       "Animation"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamaudio",
@@ -136,13 +141,13 @@
     "color": "#91b7ee",
     "category": "Audio & doublage",
     "description": "Restauration audio, nettoyage et traitement des voix.",
-    "version": "0.800",
+    "version": "0.801",
     "kind": "web",
     "url": "https://dreamaudio.animyou.workers.dev/",
     "githubRepo": "Vincentdesloover/DreamAudio",
     "sourcePath": "public/version.json",
     "sourceFormat": "json",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -150,7 +155,8 @@
     "development": true,
     "categories": [
       "Audio"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamkey",
@@ -165,7 +171,7 @@
     "githubRepo": "Vincentdesloover/DreamKey",
     "sourcePath": "public/index.html",
     "sourceFormat": "title",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -173,7 +179,8 @@
       "Image",
       "Vidéo",
       "Animation"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamseo",
@@ -188,14 +195,15 @@
     "githubRepo": "Vincentdesloover/DreamSEO",
     "sourcePath": "package.json",
     "sourceFormat": "jsonCompact",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "releasedAt": "",
     "versionPath": "api/status",
     "categories": [
       "Web & SEO"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamtexte",
@@ -210,14 +218,15 @@
     "githubRepo": "Vincentdesloover/DreamTexte",
     "sourcePath": "package.json",
     "sourceFormat": "jsonCompact",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "releasedAt": "",
     "development": true,
     "categories": [
       "Documents"
-    ]
+    ],
+    "knownOrigin": "Version web vérifiée le 24/12/2026"
   },
   {
     "id": "dreamdrive",
@@ -232,7 +241,7 @@
     "githubRepo": "Vincentdesloover/DreamDrive",
     "sourcePath": "README.md",
     "sourceFormat": "readme",
-    "knownAt": "2026-12-10",
+    "knownAt": "2026-12-24",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -240,6 +249,84 @@
     "projectUrl": "https://github.com/Vincentdesloover/DreamDrive/actions",
     "categories": [
       "Utilitaires"
-    ]
+    ],
+    "knownOrigin": "Version des sources GitHub · prototype Android"
+  },
+  {
+    "id": "dreamphoto",
+    "name": "DreamPhoto",
+    "initials": "DP",
+    "color": "#91b7ee",
+    "category": "Image",
+    "categories": [
+      "Image",
+      "Utilitaires"
+    ],
+    "description": "Gestion, organisation et archivage de photos et de médias.",
+    "version": "0.163",
+    "kind": "web",
+    "url": "https://dreamphoto.animyou.workers.dev/",
+    "knownAt": "2026-12-24",
+    "knownOrigin": "Version web vérifiée le 24/12/2026",
+    "githubRepo": "Vincentdesloover/DreamPhoto",
+    "assetName": "",
+    "download": ""
+  },
+  {
+    "id": "evolution",
+    "name": "Evolution",
+    "initials": "EV",
+    "color": "#a4d77d",
+    "category": "Jeux vidéo",
+    "categories": [
+      "Jeux vidéo"
+    ],
+    "description": "Jeu de création et d’évolution de créatures sur des planètes procédurales. La version officielle reste distincte des versions candidates.",
+    "version": "0.185",
+    "kind": "web",
+    "url": "https://evolution.animyou.workers.dev/",
+    "knownAt": "2026-12-24",
+    "knownOrigin": "Version web vérifiée le 24/12/2026",
+    "assetName": "",
+    "download": ""
+  },
+  {
+    "id": "pvp",
+    "name": "PVP — Professional Video Player",
+    "initials": "PV",
+    "color": "#91b7ee",
+    "category": "Vidéo",
+    "categories": [
+      "Vidéo",
+      "Utilitaires"
+    ],
+    "description": "Lecteur vidéo Windows 64 bits hors ligne avec lecture image par image et encodeur. Installation privée disponible dans ton Google Drive ; aucun package public ni mise à jour automatique par le Hub. La V1.01 existe en sources ; aucun installateur V1.01 vérifié.",
+    "version": "1.00",
+    "kind": "desktop",
+    "url": "",
+    "knownAt": "2026-12-24",
+    "knownOrigin": "Installateur V1.00 livré · application Windows native",
+    "assetName": "",
+    "download": "https://drive.google.com/drive/u/0/search?q=PVP%20V1.00%20-%20Installation%20Windows",
+    "manualInstall": true
+  },
+  {
+    "id": "dreammovie",
+    "name": "DreamMovie",
+    "initials": "DM",
+    "color": "#e58ab9",
+    "category": "Vidéo",
+    "categories": [
+      "Vidéo"
+    ],
+    "description": "Bibliothèque et lecteur vidéo personnel pour NAS. Prototype local livré ; pas de connexion NAS ni d’adresse publique validée.",
+    "version": "0.1.0",
+    "kind": "project",
+    "url": "",
+    "knownAt": "2026-12-24",
+    "knownOrigin": "Prototype local · pas encore publié",
+    "development": true,
+    "assetName": "",
+    "download": ""
   }
 ]

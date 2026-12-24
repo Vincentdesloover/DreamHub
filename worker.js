@@ -3,6 +3,12 @@ const valid = v => typeof v==='string' && /^\d+(?:\.\d+){1,3}$/.test(v);
 function extract(s,format){
  if(format==='json'||format==='jsonCompact'){try{let v=JSON.parse(s).version;if(format==='jsonCompact'&&/^0\.0\.\d{1,3}$/.test(v))v='0.'+v.split('.').at(-1).padStart(3,'0');return valid(v)?{version:v}:null}catch{return null}}
  if(format==='readme'){const m=s.split('\n')[0].match(/\bV?(\d+(?:\.\d+){1,3})\b/i);return m?{version:m[1]}:null}
+ if(format==='title'){
+  const meta=s.match(/<meta\s+name=['"](?:version|app-version)['"]\s+content=['"](\d+(?:\.\d+){1,3})['"]/i);
+  if(meta)return {version:meta[1]};
+  const badge=s.match(/id=['"]version['"][^>]*>\s*V?(\d+(?:\.\d+){1,3})\s*</i);
+  if(badge)return {version:badge[1]};
+ }
  const m=format==='release'?s.match(/\bversion\s*:\s*['"](\d+(?:\.\d+){1,3})['"]/i):s.match(/<title[^>]*>[^<]*?\bv?(\d+(?:\.\d+){1,3})(?:\s+(Beta|Alpha|RC))?[^<]*<\/title>/i);
  if(!m)return null;return {version:m[1],channel:m[2]||(format==='release'?s.match(/\bchannel\s*:\s*['"]([^'"]+)['"]/)?.[1]:'')||''};
 }
@@ -16,9 +22,9 @@ async function probe(a,env){
    try{web=extract(await get(new URL(a.versionPath||'version.json',a.url)), 'json')}catch{}
    if(!web)try{web=extract(await get(a.url),'title')}catch{}
  }
- if(env.GITHUB_READ_TOKEN){
+ if(env.GITHUB_READ_TOKEN&&a.githubRepo){
    const h={Authorization:'Bearer '+env.GITHUB_READ_TOKEN,'User-Agent':'DreamHub/0.7',Accept:'application/vnd.github.raw+json'};
-   try{source=extract(await get('https://api.github.com/repos/'+a.githubRepo+'/contents/'+a.sourcePath+'?ref=main',h),a.sourceFormat)}catch{}
+   if(a.sourcePath&&a.sourceFormat)try{source=extract(await get('https://api.github.com/repos/'+a.githubRepo+'/contents/'+a.sourcePath+'?ref=main',h),a.sourceFormat)}catch{}
    if(a.assetName)try{
      const d=JSON.parse(await get('https://api.github.com/repos/'+a.githubRepo+'/releases/latest',{...h,Accept:'application/vnd.github+json'}));
      const asset=d.assets?.find(x=>x.name===a.assetName&&/^sha256:[a-f0-9]{64}$/i.test(x.digest||''));
@@ -31,7 +37,7 @@ async function probe(a,env){
 
 const OWNER='Vincentdesloover';
 const CATEGORIES=["Image","Vidéo","Animation","Audio","Jeux vidéo","Documents","Web & SEO","Utilitaires","Autres"];
-const reserved=new Set([...catalog.map(a=>a.id),...catalog.map(a=>a.githubRepo.split('/').at(-1).toLowerCase().replace(/[^a-z0-9]/g,'')),'dreamhub','dreamengine','dwcdb','animyougestion','dreamrythmov10','dreamrythmo','shotmaker']);
+const reserved=new Set([...catalog.map(a=>a.id),...catalog.filter(a=>a.githubRepo).map(a=>a.githubRepo.split('/').at(-1).toLowerCase().replace(/[^a-z0-9]/g,'')),'dreamhub','dreamengine','dwcdb','animyougestion','dreamrythmov10','dreamrythmo','shotmaker']);
 const safeAppURL=value=>typeof value==='string'&&/^https:\/\/[a-z0-9-]+\.animyou\.workers\.dev\/?$/.test(value)?value.replace(/\/?$/,'/'):'';
 function discoveryCard(repo,manifest){
  const name=String(repo?.name||''),id=name.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -64,7 +70,7 @@ export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(u.pathname!=='/api/catalog')return env.ASSETS.fetch(request);
  if(request.method!=='GET')return new Response('Method not allowed',{status:405});
- const key=new Request(u.origin+'/api/catalog?v=07');
+ const key=new Request(u.origin+'/api/catalog?v=087');
  const cache=caches.default;
  const cached=await cache.match(key); if(cached)return cached;
  const [known,discovered]=await Promise.all([Promise.all(catalog.map(a=>probe(a,env))),discover(env)]);

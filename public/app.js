@@ -13,7 +13,7 @@ function dateLabel(s){if(!s)return '';const d=new Date(s);return Number.isNaN(d.
 function newer(a,b){const parse=s=>String(s||'').match(/^v?(\d+(?:\.\d+)*)(?:[-+].*)?$/i)?.[1].split('.').map(Number);const x=parse(a),y=parse(b);if(!x||!y)return false;for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 function render(){const target=$('cards');target.replaceChildren();const q=$('search').value.trim().toLowerCase();const apps=catalog.filter(a=>(filter!=='favorites'||favorites.has(a.id))&&(filter!=='installed'||local[a.id])&&(filter!=='online'||a.kind==='web')&&(!['desktop','android','project'].includes(filter)||a.kind===filter)&&(!categoryFilter||appCategories(a).includes(categoryFilter))&&`${a.name} ${a.description} ${a.category} ${appCategories(a).join(' ')}`.toLowerCase().includes(q));
 $('appCount').textContent=apps.length+' application'+(apps.length===1?'':'s');
-for(const a of apps){const record=connected?local[a.id]:null,update=record&&a.packageVersion&&newer(a.packageVersion,record.version);const card=create('article','app'),top=create('div','app-top'),icon=create('span','appicon',a.initials);icon.style.setProperty('--appcolor',a.color);const suiteIcon={"dreamdrive":"DreamDrive","dreammedia":"DreamMedia","medialoot":"DreamMedia","dreamtoon":"DreamToon","dreamgame":"DreamGame","dreamaudio":"DreamAudio","dreamdirector":"DreamDirector","shotmaker":"DreamDirector","dreamhub":"DreamHub","dreamkey":"DreamKey","dreamrythmo":"DreamRythmo","dreamseo":"DreamSEO","dreamstopmotion":"DreamStopMotion","dreamtext":"DreamText","dreamtexte":"DreamText"}[String(a.id||a.name).toLowerCase().replace(/[^a-z0-9]/g,'')];if(suiteIcon){const img=create('img','suite-icon');img.src='icons/'+suiteIcon+'.svg';img.alt='';img.onerror=()=>{icon.classList.remove('has-suite-icon');icon.textContent=a.initials};icon.classList.add('has-suite-icon');icon.replaceChildren(img);}
+for(const a of apps){const record=connected?local[a.id]:null,update=record&&a.packageVersion&&newer(a.packageVersion,record.version);const card=create('article','app'),top=create('div','app-top'),icon=create('span','appicon',a.initials);icon.style.setProperty('--appcolor',a.color);const suiteIcon={"dreamphoto":"DreamPhoto","evolution":"Evolution","pvp":"PVP","dreammovie":"DreamMovie","dreamdrive":"DreamDrive","dreammedia":"DreamMedia","medialoot":"DreamMedia","dreamtoon":"DreamToon","dreamgame":"DreamGame","dreamaudio":"DreamAudio","dreamdirector":"DreamDirector","shotmaker":"DreamDirector","dreamhub":"DreamHub","dreamkey":"DreamKey","dreamrythmo":"DreamRythmo","dreamseo":"DreamSEO","dreamstopmotion":"DreamStopMotion","dreamtext":"DreamText","dreamtexte":"DreamText"}[String(a.id||a.name).toLowerCase().replace(/[^a-z0-9]/g,'')];if(suiteIcon){const img=create('img','suite-icon');img.src='icons/'+suiteIcon+(['Evolution','DreamPhoto'].includes(suiteIcon)?'.png':'.svg');img.alt='';img.onerror=()=>{icon.classList.remove('has-suite-icon');icon.textContent=a.initials};icon.classList.add('has-suite-icon');icon.replaceChildren(img);}
   const details=create('div','details');
   details.id='details-'+a.id;
   const more=button('','more',()=>toggleDetails(details.hidden));
@@ -44,13 +44,14 @@ for(const a of apps){const record=connected?local[a.id]:null,update=record&&a.pa
   star.setAttribute('aria-label',star.title);
   star.setAttribute('aria-pressed',String(favorites.has(a.id)));
   top.append(launch,star,more);
-  const category=appCategories(a).join(' · ')+' · '+({web:'Web',desktop:'Windows',android:'Android',project:'Framework'}[a.kind]||a.kind);
-  const meta=create('div','version');meta.append(create('strong','',a.version?'Dernière version : V'+a.version.replace(/^v/i,''):'Dernière version : non renseignée'),create('span','',a.versionOrigin||'Dernière version connue (non vérifiée en ligne)'));if(a.packageVersion)meta.append(create('span','','Package Windows : V'+a.packageVersion));if(a.kind==='desktop'&&connected&&agentStatus)meta.append(create('span','agent-app-status',agentStatus));if(a.channel)meta.append(create('span','',a.channel));if(a.development)meta.append(create('span','dev-label','En développement'));const state=create('div','state '+(update?'available':record?'installed':''),record?(update?'Mise à jour disponible · installée : V'+record.version:'Installée · V'+record.version):a.kind==='web'?'Installation PWA gérée par le navigateur':a.kind==='android'?'APK de développement · installation sur Android':a.kind==='project'?'Framework / projet · pas de PWA':connected?(a.packageVersion?'Prête à installer · package vérifié':'Non installée · package local ou GitHub'):'Gestionnaire Windows requis');
+  const category=appCategories(a).join(' · ')+' · '+({web:'Web',desktop:'Windows',android:'Android',project:'Prototype local'}[a.kind]||a.kind);
+  const meta=create('div','version');meta.append(create('strong','',a.version?'Dernière version : V'+a.version.replace(/^v/i,''):'Dernière version : non renseignée'),create('span','',a.versionOrigin||a.knownOrigin||'Dernière version connue (non vérifiée en ligne)'));if(a.packageVersion)meta.append(create('span','','Package Windows : V'+a.packageVersion));if(a.kind==='desktop'&&connected&&agentStatus)meta.append(create('span','agent-app-status',agentStatus));if(a.channel)meta.append(create('span','',a.channel));if(a.development)meta.append(create('span','dev-label','En développement'));const state=create('div','state '+(update?'available':record?'installed':''),record?(update?'Mise à jour disponible · installée : V'+record.version:'Installée · V'+record.version):a.kind==='web'?'Installation PWA gérée par le navigateur':a.kind==='android'?'APK de développement · installation sur Android':a.kind==='project'?'Prototype local · pas de PWA':a.manualInstall?'Installation Windows manuelle · téléchargement privé':connected?(a.packageVersion?'Prête à installer · package vérifié':'Non installée · package local ou GitHub'):'Gestionnaire Windows requis');
 
   details.append(create('strong','category',category),create('p','',a.description),meta,state);
-  if(a.kind==='desktop'&&(!record||update)){
+  if(a.kind==='desktop'&&!a.manualInstall&&(!record||update)){
     details.append(button(update?'Mettre à jour':'Installer','primary',()=>action(a,'install'),busy));
   }
+  if(a.manualInstall&&safeURL(a.download))details.append(link('Retrouver l’installation dans mon Drive',safeURL(a.download),'secondary'));
   if(safeURL(a.projectUrl)) details.append(link(a.kind==='android'?'Voir les builds Android':'Voir le projet GitHub',safeURL(a.projectUrl),'secondary'));
   card.append(top,details);
   target.append(card);
@@ -79,10 +80,10 @@ async function connectAgent(interactive=false){
      }
      let hello;
      try{hello=await localRequest('/hello',undefined,'',true)}catch{
-       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.86, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
+       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.87, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
        return false
      }
-     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.86.',true);return false}
+     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.87.',true);return false}
      if(!interactive&&autoAttempted)return false;
      autoAttempted=true;
      pairMessage('Autorise la connexion dans la fenêtre DreamHub Desktop sur ton PC.',true);
@@ -101,7 +102,7 @@ async function connectAgent(interactive=false){
        if(result.status==='denied'||result.status==='expired'){pairMessage('Autorisation refusée ou expirée. Tu peux réessayer.',interactive||$('pair').open);return false}
      }
      pairMessage('Autorisation expirée. Réessaie.',interactive||$('pair').open);return false
-   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.86 est ouvert et réessaie.');return false}
+   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.87 est ouvert et réessaie.');return false}
  })().finally(()=>{pairingFlight=null});
  return pairingFlight
 }
@@ -138,8 +139,8 @@ function applyMetadata(){
  catalog=[...baseCatalog,...discovered.filter(a=>!baseCatalog.some(b=>b.id===a.id))].map(a=>{
    const d=remote[a.id]||{}, l=agentCatalog[a.id]||{};
    const web=d.web, source=l.source||d.source, pkg=l.pack||d.pack;
-   const best=a.kind==='desktop'?(source||pkg):(web||source);
-   return {...a,version:best?.version||a.version,channel:best?.channel??a.channel,versionOrigin:web&&best===web?'Version web déployée':best?'Version GitHub (pas forcément déployée)':'Dernière version connue · non vérifiée',packageVersion:connected?l.pack?.version:undefined};
+   const best=a.manualInstall?null:a.kind==='desktop'?(source||pkg):(web||(!a.knownOrigin?.startsWith('Version web vérifiée')?source:null));
+   return {...a,version:best?.version||a.version,channel:best?.channel??a.channel,versionOrigin:web&&best===web?'Version web déployée':best?'Version GitHub (pas forcément déployée)':(a.knownOrigin||'Dernière version connue · non vérifiée'),packageVersion:connected?l.pack?.version:undefined};
  });
 }
 async function load(){

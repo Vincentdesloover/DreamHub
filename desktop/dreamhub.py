@@ -55,7 +55,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/hello':
             if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
-            self.reply(200,{'agent':'DreamHub','version':'0.86','pairing':True});return
+            self.reply(200,{'agent':'DreamHub','version':'0.87','pairing':True});return
         if not self.authorized():return
         if self.path!='/state':self.reply(404,{});return
         self.reply(200,self.server.hub.snapshot)
@@ -139,7 +139,7 @@ class Hub:
         root.title('DreamHub Desktop 0.86');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
         self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#343743',foreground='#f0f1f5',padding=(11,7),borderwidth=0,font=('Segoe UI',10));self.style.map('TButton',background=[('active','#474b5a')]);self.style.configure('Accent.TButton',background='#b0a0ff',foreground='#17132a');self.style.map('Accent.TButton',background=[('active','#c4b9ff')]);self.style.configure('TScrollbar',background='#343743',troughcolor='#15171c',borderwidth=0)
         sidebar=tk.Frame(root,bg='#111318',width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
-        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.86',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
+        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.87',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
         ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='★  Favoris',command=lambda:self.set_filter('favorites')).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ouvrir DreamHub web',command=lambda:webbrowser.open(ORIGIN)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Révoquer les connexions',command=self.revoke_connections).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
         main=tk.Frame(root,bg='#15171c');main.pack(side='left',fill='both',expand=True,padx=28,pady=22)
         self.label(main,'Applications',29,'#f4f5f7',True).pack(anchor='w');
@@ -169,7 +169,7 @@ class Hub:
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.86'}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.87'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None
@@ -183,7 +183,7 @@ class Hub:
                     if d['op']!='update_all' and not a:raise ValueError('Application inconnue du gestionnaire.')
                     if d['op']!='update_all':self.root.lift();self.root.focus_force()
                     if d['op']=='install':
-                        if a.get('kind')!='desktop':raise ValueError('Cette application ne dispose pas d’une installation Windows.')
+                        if a.get('kind')!='desktop' or a.get('manualInstall'):raise ValueError('Cette application ne dispose pas d’une installation Windows gérée par DreamHub.')
                         self.install_from_web(a)
                     elif d['op']=='launch' and k in self.state:
                         self.launch(k)
@@ -211,6 +211,7 @@ class Hub:
         k=a['id']
         if installed:self.launch(k)
         elif a.get('url') or a.get('projectUrl'):webbrowser.open(a.get('url') or a['projectUrl'])
+        elif a.get('manualInstall') and a.get('download'):webbrowser.open(a['download'])
         else:
             self.expanded.add(k)
             self.render()
@@ -219,7 +220,7 @@ class Hub:
         for w in self.cards.winfo_children():w.destroy()
         catalog=self.catalog
         for a in catalog:
-            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(source or pack or a).get('version','')};
+            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(a if a.get('knownOrigin','').startswith('Version web vérifiée') or a.get('manualInstall') else source or pack or a).get('version','')};
             if self.only is True and not installed:continue
             if self.only=='favorites' and k not in self.favorites:continue
             if self.hide_dev and a.get('development') and not installed:continue
@@ -243,7 +244,7 @@ class Hub:
                       fg='#f4f5f7',font=('Segoe UI',11,'bold'),
                       command=lambda a=a,i=installed:self.open_program(a,i),**style).pack(fill='x')
             if k not in self.expanded:continue
-            platform={'web':'Web','android':'Android','project':'Framework','desktop':'Windows'}.get(a['kind'],'')
+            platform={'web':'Web','android':'Android','project':'Prototype local','desktop':'Windows'}.get(a['kind'],'')
             info=platform+' · '+('V'+a['version'] if a['version'] else 'Version inconnue')
             if installed:info+=' · Installée '+record.get('version','ZIP')
             self.label(panel,info,10,'#c4b8ff',bg=bg).pack(anchor='w',padx=14)
@@ -257,6 +258,8 @@ class Hub:
                     ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
                 ttk.Button(row,text='Restaurer',command=lambda k=k:self.restore(k)).pack(side='left',padx=4)
                 ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
+            elif a.get('manualInstall') and a.get('download'):
+                ttk.Button(row,text='Retrouver l’installation dans mon Drive',command=lambda a=a:webbrowser.open(a['download'])).pack(side='left',pady=8)
             elif a['kind']=='desktop':
                 ttk.Button(row,text='Installer Windows',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
 
@@ -328,7 +331,7 @@ class Hub:
         if not messagebox.askyesno('Installation','Aucun package GitHub vérifié accessible. Connecte GitHub CLI (gh auth login), puis vérifie les versions, ou choisis un ZIP local de confiance. Choisir un ZIP maintenant ?'):return
         self.install(a)
     def install(self,a,pack=None,automatic=False):
-        if self.busy or a.get('kind')!='desktop':return
+        if self.busy or a.get('kind')!='desktop' or a.get('manualInstall'):return
         if self.running(a['id']):
             if not automatic:messagebox.showinfo('Installation','Ferme d’abord le logiciel et son serveur local.')
             return
