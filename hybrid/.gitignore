@@ -1,0 +1,11 @@
+.toolchain/
+node_modules/
+**/target/
+native/frontend/
+**/__pycache__/
+*.pem
+*.key
+*.sig
+*.zip
+*.exe
+*.msi

@@ -1,0 +1,317 @@
+use animyou_distribution_core::*;
+use ed25519_dalek::{Signer, SigningKey};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{Cursor, Write},
+    path::Path,
+};
+use tempfile::tempdir;
+use zip::{ZipWriter, write::SimpleFileOptions};
+const NOW: u64 = 1_798_567_000;
+fn key() -> SigningKey {
+    SigningKey::from_bytes(&[7; 32])
+} // deterministic test-only, never a production key
+fn digest(b: &[u8]) -> String {
+    hex::encode(Sha256::digest(b))
+}
+fn index(packages: Vec<Package>, seq: u64) -> (Vec<u8>, Vec<u8>) {
+    let x = Index {
+        schema: 1,
+        sequence: seq,
+        issued_at: NOW - 10,
+        expires_at: NOW + 3600,
+        packages,
+    };
+    let raw = serde_json::to_vec(&x).unwrap();
+    let sig = key().sign(&raw).to_bytes().to_vec();
+    (raw, sig)
+}
+fn verified(packages: Vec<Package>, seq: u64) -> VerifiedIndex {
+    let (raw, sig) = index(packages, seq);
+    verify_index(&raw, &sig, &key().verifying_key().to_bytes(), NOW, seq).unwrap()
+}
+fn zip_bytes(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut z = ZipWriter::new(Cursor::new(Vec::new()));
+    for (n, b) in files {
+        z.start_file(*n, SimpleFileOptions::default()).unwrap();
+        z.write_all(b).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+fn package(v: &str, archive: &[u8], files: &[(&str, &[u8])]) -> Package {
+    let split = (archive.len() / 2).max(1);
+    let chunks = archive
+        .chunks(split)
+        .map(|b| Chunk {
+            bytes: b.len() as u64,
+            sha256: digest(b),
+        })
+        .collect();
+    let records = files
+        .iter()
+        .map(|(n, b)| {
+            (
+                n.to_string(),
+                FileRecord {
+                    bytes: b.len() as u64,
+                    sha256: digest(b),
+                },
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+    Package {
+        app: "bitmap".into(),
+        version: v.into(),
+        display_version: v.into(),
+        channel: "stable".into(),
+        platform: "windows-x86_64".into(),
+        executable: "Bitmap.exe".into(),
+        bytes: archive.len() as u64,
+        expanded_bytes: records.values().map(|x| x.bytes).sum(),
+        sha256: digest(archive),
+        chunks,
+        files: records,
+    }
+}
+fn fixture(v: &str, text: &[u8]) -> (Package, Vec<u8>) {
+    let files: [(&str, &[u8]); 2] = [("Bitmap.exe", text), ("resources/config.json", b"{}")];
+    let archive = zip_bytes(&files);
+    (package(v, &archive, &files), archive)
+}
+fn save(path: &Path, name: &str, data: &[u8]) -> std::path::PathBuf {
+    let p = path.join(name);
+    fs::write(&p, data).unwrap();
+    p
+}
+#[test]
+fn signature_expiry_and_anti_rollback() {
+    let (p, _) = fixture("0.0.3", b"test exe bytes");
+    let (mut raw, sig) = index(vec![p], 2);
+    let k = key().verifying_key().to_bytes();
+    assert!(verify_index(&raw, &sig, &k, NOW, 2).is_ok());
+    assert!(verify_index(&raw, &sig, &k, NOW + 3601, 2).is_err());
+    assert!(verify_index(&raw, &sig, &k, NOW, 3).is_err());
+    raw[10] ^= 1;
+    assert!(verify_index(&raw, &sig, &k, NOW, 2).is_err());
+}
+#[test]
+fn real_install_reopen_upgrade_rollback_and_uninstall_preserve_documents() {
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let profile = tempdir().unwrap();
+    let document = save(profile.path(), "illustration.bitmap", b"original document");
+    let k = key().verifying_key().to_bytes();
+    let (p1, a1) = fixture("0.0.3", b"fixture executable v3");
+    let file1 = save(scratch.path(), "v3.zip", &a1);
+    let idx1 = verified(vec![p1.clone()], 1);
+    let mut store = Store::open(root.path(), k).unwrap();
+    let _ = store.install(&idx1, &p1, &file1).unwrap();
+    assert_eq!(
+        fs::read(store.executable("bitmap").unwrap()).unwrap(),
+        b"fixture executable v3"
+    );
+    assert!(Store::open(root.path(), k).is_err());
+    drop(store);
+    let mut store = Store::open(root.path(), k).unwrap();
+    assert_eq!(store.sequence(), 1);
+    assert_eq!(store.active()["bitmap"].version, "0.0.3");
+    let (p2, a2) = fixture("0.0.4", b"fixture executable v4");
+    let file2 = save(scratch.path(), "v4.zip", &a2);
+    let idx2 = verified(vec![p1.clone(), p2.clone()], 2);
+    store.install(&idx2, &p2, &file2).unwrap();
+    assert_eq!(store.active()["bitmap"].version, "0.0.4");
+    assert!(store.install(&idx2, &p1, &file1).is_err());
+    assert!(store.rollback("bitmap", "0.0.3", false).is_err());
+    store.rollback("bitmap", "0.0.3", true).unwrap();
+    assert_eq!(
+        fs::read(store.executable("bitmap").unwrap()).unwrap(),
+        b"fixture executable v3"
+    );
+    let installed = store.executable("bitmap").unwrap();
+    let unexpected = save(
+        installed.parent().unwrap(),
+        "extra.bitmap",
+        b"user data mistakenly saved here",
+    );
+    assert!(store.executable("bitmap").is_err());
+    assert!(store.uninstall("bitmap", false).is_err());
+    store.uninstall("bitmap", true).unwrap();
+    assert!(store.active().is_empty());
+    assert!(!installed.exists());
+    assert_eq!(fs::read(document).unwrap(), b"original document");
+    assert_eq!(
+        fs::read(unexpected).unwrap(),
+        b"user data mistakenly saved here"
+    );
+}
+#[test]
+fn archive_tampering_and_signed_inventory_fail_closed() {
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let k = key().verifying_key().to_bytes();
+    let (p, a) = fixture("0.0.3", b"valid");
+    let idx = verified(vec![p.clone()], 1);
+    let mut store = Store::open(root.path(), k).unwrap();
+    let path = save(scratch.path(), "good.zip", &a);
+    store.install(&idx, &p, &path).unwrap();
+    let (p2, mut a2) = fixture("0.0.4", b"update");
+    let idx2 = verified(vec![p2.clone()], 2);
+    a2[4] ^= 1;
+    assert!(
+        store
+            .install(&idx2, &p2, &save(scratch.path(), "bad.zip", &a2))
+            .is_err()
+    );
+    let evil = zip_bytes(&[
+        ("Bitmap.exe", b"update"),
+        ("../escape.txt", b"not permitted"),
+    ]);
+    let malicious = package("0.0.4", &evil, &[("Bitmap.exe", b"update")]);
+    let eidx = verified(vec![malicious.clone()], 3);
+    assert!(
+        store
+            .install(
+                &eidx,
+                &malicious,
+                &save(scratch.path(), "unsafe.zip", &evil)
+            )
+            .is_err()
+    );
+    assert!(!root.path().join("escape.txt").exists());
+    assert_eq!(store.active()["bitmap"].version, "0.0.3");
+    assert_eq!(
+        fs::read(store.executable("bitmap").unwrap()).unwrap(),
+        b"valid"
+    );
+}
+#[test]
+fn catalog_forbids_unknown_apps_case_collisions_and_invalid_paths() {
+    let (p, _) = fixture("0.0.3", b"test");
+    let k = key().verifying_key().to_bytes();
+    for change in 0..5 {
+        let mut p = p.clone();
+        match change {
+            0 => p.app = "pvp".into(),
+            1 => p
+                .files
+                .insert("bitmap.EXE".into(), p.files["Bitmap.exe"].clone())
+                .map(|_| ())
+                .unwrap_or_default(),
+            2 => p.executable = "../Bitmap.exe".into(),
+            3 => p.channel = "nightly".into(),
+            4 => p
+                .files
+                .insert(
+                    "CON.txt".into(),
+                    FileRecord {
+                        bytes: 0,
+                        sha256: digest(b""),
+                    },
+                )
+                .map(|_| ())
+                .unwrap_or_default(),
+            _ => unreachable!(),
+        }
+        let (raw, sig) = index(vec![p], 1);
+        assert!(
+            verify_index(&raw, &sig, &k, NOW, 0).is_err(),
+            "change {change}"
+        );
+    }
+}
+#[test]
+fn partial_download_reuses_verified_chunks() {
+    let tmp = tempdir().unwrap();
+    let (p, a) = fixture("0.0.3", b"fixture");
+    let mut chunks = BTreeMap::new();
+    let mut offset = 0;
+    for c in &p.chunks {
+        let end = offset + c.bytes as usize;
+        chunks.insert(c.sha256.clone(), a[offset..end].to_vec());
+        offset = end;
+    }
+    let mut attempts = 0;
+    assert!(
+        assemble_package(
+            &p,
+            tmp.path(),
+            |c, w| {
+                attempts += 1;
+                if attempts == 2 {
+                    return Err("network interrupted".into());
+                }
+                w.write_all(&chunks[&c.sha256]).map_err(|e| e.to_string())
+            },
+            |_, _| {}
+        )
+        .is_err()
+    );
+    assert!(
+        tmp.path()
+            .join(format!("{}.part", p.chunks[0].sha256))
+            .exists()
+    );
+    let mut used = Vec::new();
+    let result = assemble_package(
+        &p,
+        tmp.path(),
+        |c, w| {
+            used.push(c.sha256.clone());
+            w.write_all(&chunks[&c.sha256]).map_err(|e| e.to_string())
+        },
+        |_, _| {},
+    )
+    .unwrap();
+    assert!(!used.contains(&p.chunks[0].sha256));
+    assert_eq!(fs::read(result).unwrap(), a);
+}
+#[test]
+fn no_unsigned_replay_with_forged_local_state() {
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let k = key().verifying_key().to_bytes();
+    let (p, a) = fixture("0.0.3", b"valid");
+    let idx = verified(vec![p.clone()], 1);
+    let path = save(scratch.path(), "good.zip", &a);
+    let mut store = Store::open(root.path(), k).unwrap();
+    store.install(&idx, &p, &path).unwrap();
+    let exe = store.executable("bitmap").unwrap();
+    drop(store);
+    fs::write(&exe, b"untrusted").unwrap();
+    let state_path = root.path().join("state.json");
+    let mut state: serde_json::Value =
+        serde_json::from_slice(&fs::read(&state_path).unwrap()).unwrap();
+    state["active"]["bitmap"]["files"]["Bitmap.exe"]["bytes"] = serde_json::json!(9);
+    state["active"]["bitmap"]["files"]["Bitmap.exe"]["sha256"] =
+        serde_json::json!(digest(b"untrusted"));
+    fs::write(&state_path, serde_json::to_vec(&state).unwrap()).unwrap();
+    let store = Store::open(root.path(), k).unwrap();
+    assert!(store.executable("bitmap").is_err());
+}
+#[test]
+fn nonempty_unrelated_store_refused() {
+    let tmp = tempdir().unwrap();
+    let doc = save(tmp.path(), "project.toon", b"precious");
+    assert!(Store::open(tmp.path(), key().verifying_key().to_bytes()).is_err());
+    assert_eq!(fs::read(doc).unwrap(), b"precious");
+}
+#[cfg(unix)]
+#[test]
+fn symlink_in_versions_cannot_escape() {
+    use std::os::unix::fs::symlink;
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let outside = tempdir().unwrap();
+    let mut store = Store::open(root.path(), key().verifying_key().to_bytes()).unwrap();
+    symlink(outside.path(), root.path().join("versions/bitmap")).unwrap();
+    let (p, a) = fixture("0.0.3", b"valid");
+    let idx = verified(vec![p.clone()], 1);
+    assert!(
+        store
+            .install(&idx, &p, &save(scratch.path(), "package.zip", &a))
+            .is_err()
+    );
+    assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+}

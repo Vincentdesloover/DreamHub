@@ -1,0 +1,1 @@
+{"identifier":"local-main","description":"Fenêtre principale locale seulement ; pas d’accès générique aux fichiers, au shell ni au réseau du WebView.","windows":["main"],"permissions":["core:default"]}

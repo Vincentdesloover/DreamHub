@@ -1,0 +1,75 @@
+name: DreamHub Windows qualification (no publication)
+on:
+  push:
+    branches: [work/hybrid-v090-ci]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dreamhub-windows-qualification-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin Rust, prepare shared interface
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal
+          rustup default 1.100.0
+          rustup target add x86_64-pc-windows-msvc
+          python hybrid/tools/sync-frontend.py
+          node --check public/app.js
+      - name: Real Windows file operations and signed package tests
+        run: cargo test --locked --manifest-path hybrid/core/Cargo.toml
+      - name: Build actual native application and Windows installer (qualification only)
+        working-directory: hybrid/native
+        shell: pwsh
+        run: |
+          npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Real Windows installer, executable, application start and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = @(Get-ChildItem hybrid/native/target/x86_64-pc-windows-msvc/release/bundle/nsis -Filter '*setup.exe')
+          if ($installer.Count -ne 1) { throw 'Expected one NSIS setup.exe' }
+          $install = Join-Path $env:RUNNER_TEMP 'AY-DreamHub-Test'
+          $userData = Join-Path $env:RUNNER_TEMP 'AY-Projects-Test'
+          New-Item -ItemType Directory -Path $userData | Out-Null
+          $doc = Join-Path $userData 'preserve.bitmap'
+          [IO.File]::WriteAllText($doc,'qualification fixture')
+          $original = (Get-FileHash $doc -Algorithm SHA256).Hash
+          $process = Start-Process -FilePath $installer[0].FullName -ArgumentList @('/S',"/D=$install") -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Installer exit $($process.ExitCode)" }
+          $exe = Join-Path $install 'DreamHub.exe'
+          if (!(Test-Path $exe)) { throw 'DreamHub.exe missing after installation' }
+          $running = Start-Process -FilePath $exe -PassThru
+          try {
+            $window = $false
+            for ($n=0; $n -lt 60; $n++) { Start-Sleep -Seconds 1; $running.Refresh(); if ($running.HasExited) { throw 'DreamHub startup failed' }; if ($running.MainWindowHandle -ne 0 -and $running.MainWindowTitle -like 'DreamHub*') { $window=$true; break } }
+            if (!$window) { throw 'Native window not observed; do not treat as success' }
+            Write-Host "Observed native DreamHub window: $($running.MainWindowTitle)"
+          } finally { if (!$running.HasExited) { $running.CloseMainWindow() | Out-Null; if (!$running.WaitForExit(10000)) { $running.Kill() } } }
+          $uninstaller = @(Get-ChildItem $install -Filter 'uninstall*.exe')
+          if ($uninstaller.Count -ne 1) { throw 'Uninstaller missing' }
+          $u = Start-Process $uninstaller[0].FullName -ArgumentList '/S' -Wait -PassThru
+          if ($u.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstallation incomplete' }
+          if ((Get-FileHash $doc -Algorithm SHA256).Hash -ne $original) { throw 'Document changed' }
+          Get-FileHash $installer[0].FullName -Algorithm SHA256 | Format-List
+          Write-Host 'Real Windows installation/start/uninstall passed; unsigned qualification build only, no publication.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dreamhub-windows-qualification
+          path: |
+            hybrid/native/target/x86_64-pc-windows-msvc/release/DreamHub.exe
+            hybrid/native/target/x86_64-pc-windows-msvc/release/bundle/nsis/*setup.exe
+          retention-days: 1
+          if-no-files-found: error
