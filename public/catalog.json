@@ -12,14 +12,16 @@
     "githubRepo": "Vincentdesloover/dream-rythmo-web",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
     "categories": [
       "Audio"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamstopmotion",
@@ -46,25 +48,30 @@
   },
   {
     "id": "dreamtoon",
-    "name": "DreamToon",
-    "initials": "DT",
+    "name": "AniToon",
+    "initials": "AT",
     "color": "#ffb46b",
     "category": "Animation",
-    "description": "Dessin vectoriel, animation 2D et 2.5D, rigging, symboles, Timeline et compositing.",
-    "version": "0.192",
+    "description": "Dessin vectoriel, animation 2D et 2.5D, rigging et compositing.",
+    "version": "0.199",
     "url": "https://dreamtoon.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/DreamToon",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "kind": "web",
     "categories": [
       "Animation",
       "Image"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026",
-    "versionPath": "release.json"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "release.json",
+    "published": true,
+    "pwa": true,
+    "aliases": [
+      "DreamToon"
+    ]
   },
   {
     "id": "medialoot",
@@ -79,7 +86,7 @@
     "githubRepo": "Vincentdesloover/DreamMedia",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
@@ -87,7 +94,9 @@
       "Vidéo",
       "Audio"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamgame",
@@ -96,21 +105,23 @@
     "color": "#a4d77d",
     "category": "Jeux vidéo",
     "description": "Création de jeux vidéo, éditeur de niveaux et de sprites.",
-    "version": "7.08",
+    "version": "7.09",
     "channel": "Beta",
     "kind": "web",
     "url": "https://dreamgame.animyou.workers.dev/",
     "githubRepo": "Vincentdesloover/DreamGame",
     "sourcePath": "release.js",
     "sourceFormat": "release",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "assetName": "",
     "download": "",
     "development": true,
     "categories": [
       "Jeux vidéo"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "shotmaker",
@@ -125,14 +136,16 @@
     "githubRepo": "Vincentdesloover/DreamDirector",
     "sourcePath": "index.html",
     "sourceFormat": "title",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "assetName": "",
     "download": "",
     "categories": [
       "Vidéo",
       "Animation"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamaudio",
@@ -147,7 +160,7 @@
     "githubRepo": "Vincentdesloover/DreamAudio",
     "sourcePath": "public/version.json",
     "sourceFormat": "json",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -156,7 +169,9 @@
     "categories": [
       "Audio"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamkey",
@@ -171,7 +186,7 @@
     "githubRepo": "Vincentdesloover/DreamKey",
     "sourcePath": "public/index.html",
     "sourceFormat": "title",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -180,7 +195,9 @@
       "Vidéo",
       "Animation"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamseo",
@@ -195,7 +212,7 @@
     "githubRepo": "Vincentdesloover/DreamSEO",
     "sourcePath": "package.json",
     "sourceFormat": "jsonCompact",
-    "knownAt": "2026-12-24",
+    "knownAt": "2026-12-29",
     "assetName": "",
     "download": "",
     "releasedAt": "",
@@ -203,7 +220,9 @@
     "categories": [
       "Web & SEO"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "published": true,
+    "pwa": false
   },
   {
     "id": "dreamtexte",
@@ -226,7 +245,9 @@
     "categories": [
       "Documents"
     ],
-    "knownOrigin": "Version web vérifiée le 24/12/2026"
+    "knownOrigin": "Version web vérifiée le 24/12/2026",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "dreamdrive",
@@ -266,11 +287,13 @@
     "version": "0.163",
     "kind": "web",
     "url": "https://dreamphoto.animyou.workers.dev/",
-    "knownAt": "2026-12-24",
-    "knownOrigin": "Version web vérifiée le 24/12/2026",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
     "githubRepo": "Vincentdesloover/DreamPhoto",
     "assetName": "",
-    "download": ""
+    "download": "",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "evolution",
@@ -281,18 +304,20 @@
     "categories": [
       "Jeux vidéo"
     ],
-    "description": "Jeu de création et d’évolution de créatures sur des planètes procédurales. La version officielle reste distincte des versions candidates.",
+    "description": "Création et évolution de créatures sur des planètes procédurales.",
     "version": "0.185",
     "kind": "web",
     "url": "https://evolution.animyou.workers.dev/",
     "knownAt": "2026-12-24",
     "knownOrigin": "Version web vérifiée le 24/12/2026",
     "assetName": "",
-    "download": ""
+    "download": "",
+    "published": true,
+    "pwa": true
   },
   {
     "id": "pvp",
-    "name": "PVP — Professional Video Player",
+    "name": "PVP",
     "initials": "PV",
     "color": "#91b7ee",
     "category": "Vidéo",
@@ -300,7 +325,7 @@
       "Vidéo",
       "Utilitaires"
     ],
-    "description": "Lecteur vidéo Windows 64 bits hors ligne avec lecture image par image et encodeur. Installation privée disponible dans ton Google Drive ; aucun package public ni mise à jour automatique par le Hub. La V1.01 existe en sources ; aucun installateur V1.01 vérifié.",
+    "description": "Professional Video Player · lecteur Windows et encodeur. Installation privée.",
     "version": "1.00",
     "kind": "desktop",
     "url": "",
@@ -308,7 +333,10 @@
     "knownOrigin": "Installateur V1.00 livré · application Windows native",
     "assetName": "",
     "download": "https://drive.google.com/drive/u/0/search?q=PVP%20V1.00%20-%20Installation%20Windows",
-    "manualInstall": true
+    "manualInstall": true,
+    "aliases": [
+      "Professional Video Player"
+    ]
   },
   {
     "id": "dreammovie",
@@ -319,7 +347,7 @@
     "categories": [
       "Vidéo"
     ],
-    "description": "Bibliothèque et lecteur vidéo personnel pour NAS. Prototype local livré ; pas de connexion NAS ni d’adresse publique validée.",
+    "description": "Bibliothèque et lecteur vidéo personnel pour NAS ; prototype local.",
     "version": "0.1.0",
     "kind": "project",
     "url": "",
@@ -328,5 +356,119 @@
     "development": true,
     "assetName": "",
     "download": ""
+  },
+  {
+    "id": "motioneffect",
+    "name": "MotionEffect",
+    "initials": "ME",
+    "color": "#75A6EA",
+    "category": "Animation",
+    "categories": [
+      "Vidéo",
+      "Animation"
+    ],
+    "description": "Motion design, compositing et effets visuels.",
+    "version": "0.007.4",
+    "url": "https://motioneffect.animyou.workers.dev/",
+    "kind": "web",
+    "githubRepo": "Vincentdesloover/MotionEffect",
+    "assetName": "",
+    "download": "",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "release.json",
+    "published": true,
+    "pwa": true
+  },
+  {
+    "id": "project",
+    "name": "Project",
+    "initials": "PR",
+    "color": "#75A6EA",
+    "category": "Utilitaires",
+    "categories": [
+      "Utilitaires",
+      "Documents"
+    ],
+    "description": "Organisation des productions, fichiers et versions Animyou.",
+    "version": "0.010",
+    "url": "https://project.animyou.workers.dev/",
+    "kind": "web",
+    "githubRepo": "Vincentdesloover/Project",
+    "assetName": "",
+    "download": "",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "release.json",
+    "published": true,
+    "pwa": true
+  },
+  {
+    "id": "photolab",
+    "name": "PhotoLab",
+    "initials": "PL",
+    "color": "#75A6EA",
+    "category": "Image",
+    "categories": [
+      "Image"
+    ],
+    "description": "Retouche bitmap, calques, masques et création graphique.",
+    "version": "0.001",
+    "url": "https://photolab.animyou.workers.dev/",
+    "kind": "web",
+    "githubRepo": "Vincentdesloover/PhotoLab",
+    "assetName": "",
+    "download": "",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "release.json",
+    "published": true,
+    "pwa": true
+  },
+  {
+    "id": "vectorlab",
+    "name": "VectorLab",
+    "initials": "VL",
+    "color": "#75A6EA",
+    "category": "Image",
+    "categories": [
+      "Image",
+      "Animation"
+    ],
+    "description": "Illustration vectorielle, typographie et création graphique.",
+    "version": "0.001",
+    "url": "https://vectorlab.animyou.workers.dev/",
+    "kind": "web",
+    "githubRepo": "Vincentdesloover/VectorLab",
+    "assetName": "",
+    "download": "",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "release.json",
+    "published": true,
+    "pwa": true
+  },
+  {
+    "id": "dreammail",
+    "name": "DreamMail",
+    "initials": "DM",
+    "color": "#75A6EA",
+    "category": "Documents",
+    "categories": [
+      "Documents",
+      "Utilitaires"
+    ],
+    "description": "Messagerie professionnelle et organisation des e-mails.",
+    "version": "0.074",
+    "url": "https://dreammail.animyou-mail.workers.dev/",
+    "kind": "web",
+    "githubRepo": "Vincentdesloover/DreamMail",
+    "assetName": "",
+    "download": "",
+    "knownAt": "2026-12-29",
+    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "versionPath": "api/health",
+    "published": true,
+    "pwa": true
   }
 ]

@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#15171c",
-  "theme_color": "#13151a",
+  "background_color": "#191B1E",
+  "theme_color": "#25272B",
   "icons": [
     {
       "src": "dreamhub-blue-20261210-192.png",

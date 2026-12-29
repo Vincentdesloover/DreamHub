@@ -18,6 +18,6 @@ jobs:
           node-version: '22'
       - run: node --check public/app.js
       - run: node --check public/sw.js
-      - run: node --test tests/versions.test.cjs
+      - run: node --test tests/*.test.cjs
       - run: python -m py_compile desktop/dreamhub.py desktop/updates.py desktop/pairing.py desktop/setup_windows.py
       - run: python tests/desktop_test.py

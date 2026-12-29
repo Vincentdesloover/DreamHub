@@ -1,0 +1,292 @@
+[
+  {
+    "id": "dreamrythmo",
+    "root": {
+      "http": 200,
+      "url": "https://dreamrythmo.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamrythmo.animyou.workers.dev/version.json"
+    },
+    "version_data": {
+      "version": "1.6.24"
+    },
+    "title": "DreamRythmo",
+    "manifest": [
+      "./manifest.webmanifest?v=1618"
+    ]
+  },
+  {
+    "id": "dreamstopmotion",
+    "kind": "desktop"
+  },
+  {
+    "id": "dreamtoon",
+    "root": {
+      "http": 200,
+      "url": "https://dreamtoon.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamtoon.animyou.workers.dev/release.json"
+    },
+    "version_data": {
+      "version": "0.199",
+      "channel": "stable-install"
+    },
+    "title": "AniToon 0.199",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "medialoot",
+    "root": {
+      "http": 200,
+      "url": "https://dreammedia.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreammedia.animyou.workers.dev/version.json"
+    },
+    "version_data": {
+      "name": "DreamMedia",
+      "version": "0.16"
+    },
+    "title": "DreamMedia V0.16",
+    "manifest": [
+      "/manifest-icons-20261210.json"
+    ]
+  },
+  {
+    "id": "dreamgame",
+    "root": {
+      "http": 200,
+      "url": "https://dreamgame.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 404,
+      "url": "https://dreamgame.animyou.workers.dev/version.json"
+    },
+    "title": "DreamGame V7.09 Beta",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "shotmaker",
+    "root": {
+      "http": 200,
+      "url": "https://dreamdirector.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 404,
+      "url": "https://dreamdirector.animyou.workers.dev/version.json"
+    },
+    "title": "DreamDirector V1.80",
+    "manifest": [
+      "manifest.json"
+    ]
+  },
+  {
+    "id": "dreamaudio",
+    "root": {
+      "http": 200,
+      "url": "https://dreamaudio.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamaudio.animyou.workers.dev/version.json"
+    },
+    "version_data": {
+      "name": "DreamAudio",
+      "version": "0.801",
+      "channel": "neural-studio-preview"
+    },
+    "title": "DreamAudio — Magic Studio",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "dreamkey",
+    "root": {
+      "http": 200,
+      "url": "https://dreamkey.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamkey.animyou.workers.dev/version.json"
+    },
+    "title": "DreamKey V0.804",
+    "manifest": [
+      "./manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "dreamseo",
+    "root": {
+      "http": 401,
+      "url": "https://dreamseo.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamseo.animyou.workers.dev/api/status"
+    },
+    "version_data": {
+      "name": "DreamSEO",
+      "version": "0.117"
+    },
+    "title": "",
+    "manifest": []
+  },
+  {
+    "id": "dreamtexte",
+    "root": {
+      "http": 200,
+      "url": "https://dreamtexte.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreamtexte.animyou.workers.dev/version.json"
+    },
+    "title": "DreamTexte",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "dreamdrive",
+    "kind": "android"
+  },
+  {
+    "id": "dreamphoto",
+    "root": {
+      "http": 200,
+      "url": "https://dreamphoto.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 404,
+      "url": "https://dreamphoto.animyou.workers.dev/version.json"
+    },
+    "title": "DreamPhoto V0.163",
+    "manifest": [
+      "/manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "evolution",
+    "root": {
+      "http": 200,
+      "url": "https://evolution.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 404,
+      "url": "https://evolution.animyou.workers.dev/version.json"
+    },
+    "title": "Evolution — Les origines",
+    "manifest": [
+      "./manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "pvp",
+    "kind": "desktop"
+  },
+  {
+    "id": "dreammovie",
+    "kind": "project"
+  },
+  {
+    "id": "motioneffect",
+    "root": {
+      "http": 200,
+      "url": "https://motioneffect.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://motioneffect.animyou.workers.dev/release.json"
+    },
+    "version_data": {
+      "version": "0.007.4"
+    },
+    "title": "MotionEffect V0.007.4",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "project",
+    "root": {
+      "http": 200,
+      "url": "https://project.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://project.animyou.workers.dev/release.json"
+    },
+    "version_data": {
+      "name": "Project",
+      "version": "0.010"
+    },
+    "title": "Project",
+    "manifest": [
+      "/manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "photolab",
+    "root": {
+      "http": 200,
+      "url": "https://photolab.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://photolab.animyou.workers.dev/release.json"
+    },
+    "version_data": {
+      "version": "0.001"
+    },
+    "title": "PhotoLab V0.001",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "vectorlab",
+    "root": {
+      "http": 200,
+      "url": "https://vectorlab.animyou.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://vectorlab.animyou.workers.dev/release.json"
+    },
+    "version_data": {
+      "version": "0.001"
+    },
+    "title": "VectorLab V0.001",
+    "manifest": [
+      "manifest.webmanifest"
+    ]
+  },
+  {
+    "id": "dreammail",
+    "root": {
+      "http": 200,
+      "url": "https://dreammail.animyou-mail.workers.dev/"
+    },
+    "version_endpoint": {
+      "http": 200,
+      "url": "https://dreammail.animyou-mail.workers.dev/api/health"
+    },
+    "version_data": {
+      "version": "0.074"
+    },
+    "title": "DreamMail · Messagerie professionnelle",
+    "manifest": [
+      "/manifest.webmanifest"
+    ]
+  }
+]

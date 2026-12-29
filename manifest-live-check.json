@@ -1,0 +1,112 @@
+{
+  "dreamrythmo": {
+    "name": "DreamRythmo",
+    "display": "standalone",
+    "manifest": "https://dreamrythmo.animyou.workers.dev/manifest.webmanifest?v=1618",
+    "verified": true,
+    "icon": "https://dreamrythmo.animyou.workers.dev/icons/dr-20261210-192.png"
+  },
+  "dreamstopmotion": null,
+  "dreamtoon": {
+    "name": "AniToon",
+    "display": "standalone",
+    "manifest": "https://dreamtoon.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamtoon.animyou.workers.dev/icon-192.png"
+  },
+  "medialoot": {
+    "name": "DreamMedia",
+    "display": "standalone",
+    "manifest": "https://dreammedia.animyou.workers.dev/manifest-icons-20261210.json",
+    "verified": true,
+    "icon": "https://dreammedia.animyou.workers.dev/icons/dreammedia-20261210-192.png"
+  },
+  "dreamgame": {
+    "name": "DreamGame",
+    "display": "standalone",
+    "manifest": "https://dreamgame.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamgame.animyou.workers.dev/icons/icon-192.png"
+  },
+  "shotmaker": {
+    "name": "DreamDirector",
+    "display": "standalone",
+    "manifest": "https://dreamdirector.animyou.workers.dev/manifest.json",
+    "verified": true,
+    "icon": "https://dreamdirector.animyou.workers.dev/icon-192.png"
+  },
+  "dreamaudio": {
+    "name": "DreamAudio \u2014 Magic Studio",
+    "display": "standalone",
+    "manifest": "https://dreamaudio.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamaudio.animyou.workers.dev/icon.svg"
+  },
+  "dreamkey": {
+    "name": "DreamKey",
+    "display": "standalone",
+    "manifest": "https://dreamkey.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamkey.animyou.workers.dev/icon.svg"
+  },
+  "dreamseo": null,
+  "dreamtexte": {
+    "name": "DreamTexte",
+    "display": "standalone",
+    "manifest": "https://dreamtexte.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamtexte.animyou.workers.dev/icon-192.png"
+  },
+  "dreamdrive": null,
+  "dreamphoto": {
+    "name": "DreamPhoto",
+    "display": "standalone",
+    "manifest": "https://dreamphoto.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreamphoto.animyou.workers.dev/icons/192.png"
+  },
+  "evolution": {
+    "name": "Evolution \u2014 Laboratoire cellulaire",
+    "display": "standalone",
+    "manifest": "https://evolution.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://evolution.animyou.workers.dev/icon-192.png"
+  },
+  "pvp": null,
+  "dreammovie": null,
+  "motioneffect": {
+    "name": "MotionEffect",
+    "display": "standalone",
+    "manifest": "https://motioneffect.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://motioneffect.animyou.workers.dev/icon-192.png"
+  },
+  "project": {
+    "name": "Project",
+    "display": "standalone",
+    "manifest": "https://project.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://project.animyou.workers.dev/icons/icon-192.png"
+  },
+  "photolab": {
+    "name": "PhotoLab",
+    "display": "standalone",
+    "manifest": "https://photolab.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://photolab.animyou.workers.dev/icon-192.png"
+  },
+  "vectorlab": {
+    "name": "VectorLab",
+    "display": "standalone",
+    "manifest": "https://vectorlab.animyou.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://vectorlab.animyou.workers.dev/icon-192.png"
+  },
+  "dreammail": {
+    "name": "DreamMail",
+    "display": "standalone",
+    "manifest": "https://dreammail.animyou-mail.workers.dev/manifest.webmanifest",
+    "verified": true,
+    "icon": "https://dreammail.animyou-mail.workers.dev/icon-192.png?brand=063"
+  }
+}

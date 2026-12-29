@@ -55,7 +55,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/hello':
             if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
-            self.reply(200,{'agent':'DreamHub','version':'0.87','pairing':True});return
+            self.reply(200,{'agent':'DreamHub','version':'0.88','pairing':True});return
         if not self.authorized():return
         if self.path!='/state':self.reply(404,{});return
         self.reply(200,self.server.hub.snapshot)
@@ -136,17 +136,44 @@ class Hub:
         self.favorite_file=BASE/'favorites.json'
         try:self.favorites=set(json.loads(self.favorite_file.read_text(encoding='utf-8')))
         except (OSError,ValueError,TypeError):self.favorites=set()
-        root.title('DreamHub Desktop 0.86');root.geometry('1050x690');root.minsize(790,580);root.configure(bg='#15171c');root.protocol('WM_DELETE_WINDOW',self.close)
-        self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#343743',foreground='#f0f1f5',padding=(11,7),borderwidth=0,font=('Segoe UI',10));self.style.map('TButton',background=[('active','#474b5a')]);self.style.configure('Accent.TButton',background='#b0a0ff',foreground='#17132a');self.style.map('Accent.TButton',background=[('active','#c4b9ff')]);self.style.configure('TScrollbar',background='#343743',troughcolor='#15171c',borderwidth=0)
-        sidebar=tk.Frame(root,bg='#111318',width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
-        self.label(sidebar,'DreamHub',22,'#f5f5fa',True,bg='#111318').pack(anchor='w',padx=20,pady=(28,0));self.label(sidebar,'DESKTOP · V0.87',9,'#a49bc7',bg='#111318').pack(anchor='w',padx=21,pady=(3,32));self.label(sidebar,'GESTION LOCALE',9,'#888d9c',True,bg='#111318').pack(anchor='w',padx=20,pady=8)
-        ttk.Button(sidebar,text='Toutes les applications',command=lambda:self.set_filter(False)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='★  Favoris',command=lambda:self.set_filter('favorites')).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Applications installées',command=lambda:self.set_filter(True)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Afficher / masquer les prototypes',command=self.toggle_dev).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Vérifier les versions',command=self.check_versions).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Tout mettre à jour',command=self.update_all).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Paramètres',command=self.settings).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Ouvrir DreamHub web',command=lambda:webbrowser.open(ORIGIN)).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Révoquer les connexions',command=self.revoke_connections).pack(fill='x',padx=12,pady=4);ttk.Button(sidebar,text='Dossier des archives',command=lambda:self.open_folder(ARCHIVE)).pack(side='bottom',fill='x',padx=12,pady=17)
-        main=tk.Frame(root,bg='#15171c');main.pack(side='left',fill='both',expand=True,padx=28,pady=22)
-        self.label(main,'Applications',29,'#f4f5f7',True).pack(anchor='w');
-        categorybar=tk.Frame(main,bg='#15171c');categorybar.pack(fill='x',pady=(8,0));self.label(categorybar,'Catégorie',11,'#a4a9b6').pack(side='left',padx=(0,8));self.category_var=tk.StringVar(value='Toutes');selector=ttk.Combobox(categorybar,textvariable=self.category_var,values=('Toutes','Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'),state='readonly',width=20);selector.pack(side='left');selector.bind('<<ComboboxSelected>>',lambda e:self.select_category())
-        self.label(main,'Ouvre tes outils web et gère les packages Windows de confiance.',11,'#a4a9b6').pack(anchor='w',pady=(2,19))
-        self.status=tk.StringVar(value='Prêt');self.label(main,'',10,'#aaa4cf',textvariable=self.status).pack(side='bottom',anchor='w',pady=8)
-        content=tk.Frame(main,bg='#15171c');content.pack(fill='both',expand=True);self.canvas=tk.Canvas(content,bg='#15171c',highlightthickness=0);self.canvas.pack(side='left',fill='both',expand=True);scroll=ttk.Scrollbar(content,orient='vertical',command=self.canvas.yview);scroll.pack(side='right',fill='y');self.canvas.configure(yscrollcommand=scroll.set);self.cards=tk.Frame(self.canvas,bg='#15171c');self.window=self.canvas.create_window((0,0),window=self.cards,anchor='nw');self.cards.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')));self.canvas.bind('<Configure>',lambda e:self.canvas.itemconfigure(self.window,width=e.width));root.bind_all('<MouseWheel>',lambda e:self.canvas.yview_scroll(int(-e.delta/120),'units'));self.only=False;self.hide_dev=False;self.category_filter='';self.render();self.start_bridge();self.tick();self.root.after(500,self.check_versions)
+        root.title('DreamHub Desktop');root.geometry('1280x760');root.minsize(760,520);root.configure(bg='#191B1E');root.protocol('WM_DELETE_WINDOW',self.close)
+        self.style=ttk.Style();self.style.theme_use('clam');self.style.configure('TButton',background='#30343A',foreground='#E0E3E8',padding=(8,5),borderwidth=1,bordercolor='#424854',font=('Segoe UI',10));self.style.map('TButton',background=[('active','#3B4149')]);self.style.configure('Accent.TButton',background='#315CA8',foreground='#FFFFFF',bordercolor='#4874C1');self.style.map('Accent.TButton',background=[('active','#3E6DB8')]);self.style.configure('TScrollbar',background='#A5ADB8',troughcolor='#191B1E',borderwidth=0);self.style.configure('TCombobox',fieldbackground='#1D2024',background='#30343A',foreground='#E0E3E8',arrowcolor='#E0E3E8');self.style.map('TCombobox',fieldbackground=[('readonly','#1D2024')],foreground=[('readonly','#E0E3E8')])
+        self.ui_file=BASE/'ui-layout.json'
+        try: ui=json.loads(self.ui_file.read_text(encoding='utf-8'))
+        except (OSError,ValueError,TypeError):ui={}
+        self.view=ui.get('view','grid') if ui.get('view') in ('grid','list') else 'grid';self.sort=ui.get('sort','az') if ui.get('sort') in ('az','za') else 'az'
+        self.only=False;self.hide_dev=False;self.category_filter='';self.status_filter='Toutes';self.columns=4;self._resize_job=None
+        top=tk.Frame(root,bg='#25272B');top.pack(fill='x',side='top',ipady=4)
+        self.hub_icon=tk.PhotoImage(file=str(CATALOG.with_name('icon-192.png'))).subsample(6,6)
+        tk.Label(top,text='DreamHub',image=self.hub_icon,compound='left',padx=8,bg='#25272B',fg='#E0E3E8',font=('Segoe UI',14,'bold')).pack(side='left',padx=10)
+        ttk.Button(top,text='Applications',command=lambda:self.set_filter(False)).pack(side='left',padx=2)
+        ttk.Button(top,text='Favoris',command=lambda:self.set_filter('favorites')).pack(side='left',padx=2)
+        settings_menu=tk.Menubutton(top,text='Paramètres  ▾',bg='#30343A',fg='#E0E3E8',activebackground='#3B4149',activeforeground='#FFFFFF',relief='flat',padx=10,pady=5)
+        menu=tk.Menu(settings_menu,tearoff=False,bg='#25272B',fg='#E0E3E8',activebackground='#344B68',activeforeground='#FFFFFF')
+        for label,cb in [('Vérifier les versions',self.check_versions),('Tout mettre à jour',self.update_all),('Afficher / masquer les prototypes',self.toggle_dev),('Paramètres des mises à jour',self.settings),('Ouvrir DreamHub web',lambda:webbrowser.open(ORIGIN)),('Révoquer les connexions',self.revoke_connections),('Dossier des archives',lambda:self.open_folder(ARCHIVE)),('À propos',lambda:messagebox.showinfo('À propos','DreamHub V0.88\nAnimyou — Animation Studio, Luxembourg.'))]:menu.add_command(label=label,command=cb)
+        settings_menu.configure(menu=menu);settings_menu.pack(side='right',padx=10)
+        self.search_var=tk.StringVar();search=tk.Entry(top,textvariable=self.search_var,bg='#1D2024',fg='#E0E3E8',insertbackground='#E0E3E8',relief='flat',width=25);search.pack(side='right',padx=8,ipady=5);self.search_var.trace_add('write',lambda *_:self.render())
+        filters=tk.Frame(root,bg='#25272B');filters.pack(fill='x',side='top',ipady=4)
+        self.category_var=tk.StringVar(value='Toutes');selector=ttk.Combobox(filters,textvariable=self.category_var,values=('Toutes','Image','Vidéo','Animation','Audio','Jeux vidéo','Documents','Web & SEO','Utilitaires','Autres'),state='readonly',width=18);selector.pack(side='left',padx=(10,5));selector.bind('<<ComboboxSelected>>',lambda e:self.select_category())
+        self.state_var=tk.StringVar(value='Toutes');state_select=ttk.Combobox(filters,textvariable=self.state_var,values=('Toutes','Installées','Disponibles','Mises à jour'),state='readonly',width=17);state_select.pack(side='left',padx=5);state_select.bind('<<ComboboxSelected>>',lambda e:self.render())
+        ttk.Button(filters,text='Liste',command=lambda:self.set_view('list')).pack(side='right',padx=3);ttk.Button(filters,text='Grille',command=lambda:self.set_view('grid')).pack(side='right',padx=3);self.sort_var=tk.StringVar(value='Nom A–Z' if self.sort=='az' else 'Nom Z–A');sortselect=ttk.Combobox(filters,textvariable=self.sort_var,values=('Nom A–Z','Nom Z–A'),state='readonly',width=11);sortselect.pack(side='right',padx=5);sortselect.bind('<<ComboboxSelected>>',lambda e:self.set_sort())
+        self.count=tk.StringVar(value='');tk.Label(filters,textvariable=self.count,bg='#25272B',fg='#A5ADB8').pack(side='right',padx=9)
+        main=tk.Frame(root,bg='#191B1E');main.pack(fill='both',expand=True,padx=12,pady=10)
+        self.status=tk.StringVar(value='Prêt');self.label(main,'',10,'#A5ADB8',textvariable=self.status).pack(side='bottom',anchor='w',pady=6)
+        content=tk.Frame(main,bg='#191B1E');content.pack(fill='both',expand=True);self.canvas=tk.Canvas(content,bg='#191B1E',highlightthickness=0);self.canvas.pack(side='left',fill='both',expand=True);scroll=ttk.Scrollbar(content,orient='vertical',command=self.canvas.yview);scroll.pack(side='right',fill='y');self.canvas.configure(yscrollcommand=scroll.set);self.cards=tk.Frame(self.canvas,bg='#191B1E');self.window=self.canvas.create_window((0,0),window=self.cards,anchor='nw');self.cards.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=self.canvas.bbox('all')));self.canvas.bind('<Configure>',self.resize_cards);root.bind_all('<MouseWheel>',lambda e:self.canvas.yview_scroll(int(-e.delta/120),'units'));self.render();self.start_bridge();self.tick();self.root.after(500,self.check_versions)
+    def resize_cards(self,event):
+        self.canvas.itemconfigure(self.window,width=event.width)
+        cols=max(1,min(4,event.width//270))
+        if self.view=='grid' and self.columns!=cols:
+            self.columns=cols
+            if self._resize_job:self.root.after_cancel(self._resize_job)
+            self._resize_job=self.root.after(75,self.render)
+    def save_layout(self):
+        self.ui_file.write_text(json.dumps({'view':self.view,'sort':self.sort}),encoding='utf-8')
+    def set_view(self,value):
+        self.view=value;self.columns=max(1,min(4,self.canvas.winfo_width()//270));self.save_layout();self.render()
+    def set_sort(self):
+        self.sort='az' if self.sort_var.get()=='Nom A–Z' else 'za';self.save_layout();self.render()
     def revoke_connections(self):
         if not messagebox.askyesno('Sécurité','Révoquer les autorisations de connexion au navigateur ?'):
             return
@@ -169,7 +196,7 @@ class Hub:
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.87'}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.88'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None
@@ -192,7 +219,7 @@ class Hub:
                 finally:self.bridge_busy=False
         if time.monotonic()-self.last_check>300 and not self.checking_versions:self.check_versions()
         self.root.after(300,self.tick)
-    def label(self,parent,text,size,color,bold=False,bg='#15171c',**kw):return tk.Label(parent,text=text,fg=color,bg=bg,font=('Segoe UI',size,'bold' if bold else 'normal'),**kw)
+    def label(self,parent,text,size,color,bold=False,bg='#191B1E',**kw):return tk.Label(parent,text=text,fg=color,bg=bg,font=('Segoe UI',size,'bold' if bold else 'normal'),**kw)
     def set_filter(self,value):self.only=value;self.render()
     def toggle_dev(self):
         self.hide_dev=not self.hide_dev;self.render()
@@ -217,52 +244,62 @@ class Hub:
             self.render()
 
     def render(self):
+        self._resize_job=None
         for w in self.cards.winfo_children():w.destroy()
-        catalog=self.catalog
-        for a in catalog:
-            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(a if a.get('knownOrigin','').startswith('Version web vérifiée') or a.get('manualInstall') else source or pack or a).get('version','')};
+        columns=1 if self.view=='list' else self.columns
+        for i in range(4):self.cards.grid_columnconfigure(i,weight=1 if i<columns else 0,uniform='cards' if i<columns else '')
+        n=0
+        search=self.search_var.get().strip().casefold()
+        for a in sorted(self.catalog,key=lambda x:x['name'].casefold(),reverse=self.sort=='za'):
+            k=a['id'];record=self.state.get(k);installed=bool(record and (APPS/k).is_dir());pack=self.metadata.get(k,{}).get('pack');source=self.metadata.get(k,{}).get('source');a={**a,'version':(a if a.get('knownOrigin','').startswith('Version web vérifiée') or a.get('manualInstall') else source or pack or a).get('version','')}
+            update=bool(installed and pack and a.get('kind')=='desktop' and newer(pack['version'],record.get('version','')))
+            available=bool(a.get('published') or installed or (a.get('kind')=='desktop' and (pack or a.get('manualInstall') and a.get('download'))))
             if self.only is True and not installed:continue
             if self.only=='favorites' and k not in self.favorites:continue
             if self.hide_dev and a.get('development') and not installed:continue
             if self.category_filter and self.category_filter not in a.get('categories',['Autres']):continue
-            bg='#20232a'
-            panel=tk.Frame(self.cards,bg=bg)
-            panel.pack(fill='x',pady=(0,5))
-            head=tk.Frame(panel,bg=bg)
-            head.pack(fill='x',padx=6,pady=3)
+            if search and search not in (' '.join([a['name'],a.get('description',''),*a.get('categories',[]),*a.get('aliases',[])])).casefold():continue
+            state=self.state_var.get()
+            if state=='Installées' and not installed or state=='Disponibles' and not available or state=='Mises à jour' and not update:continue
+            bg='#25272B';panel=tk.Frame(self.cards,bg=bg,highlightthickness=1,highlightbackground='#383C42');panel.grid(row=n//columns,column=n%columns,sticky='nsew',padx=4,pady=4);n+=1
+            head=tk.Frame(panel,bg=bg);head.pack(fill='x',padx=7,pady=(5,2))
             if k not in self.icons:
                 try:self.icons[k]=tk.PhotoImage(file=str(CATALOG.with_name(k+'.png')))
                 except tk.TclError:self.icons[k]=None
-            style=dict(bg=bg,activebackground='#39364e',activeforeground='white',
-                       relief='flat',bd=0,cursor='hand2',highlightthickness=0)
-            tk.Button(head,text='−' if k in self.expanded else '+',width=3,fg='#ccd1dc',
-                      font=('Segoe UI',14),command=lambda k=k:self.toggle_details(k),**style).pack(side='right')
-            tk.Button(head,text='★' if k in self.favorites else '☆',width=3,
-                      fg='#ffcf70' if k in self.favorites else '#ccd1dc',font=('Segoe UI Symbol',14),
-                      command=lambda k=k:self.toggle_favorite(k),**style).pack(side='right')
-            tk.Button(head,text='   '+a['name'],image=self.icons[k],compound='left',anchor='w',
-                      fg='#f4f5f7',font=('Segoe UI',11,'bold'),
-                      command=lambda a=a,i=installed:self.open_program(a,i),**style).pack(fill='x')
-            if k not in self.expanded:continue
-            platform={'web':'Web','android':'Android','project':'Prototype local','desktop':'Windows'}.get(a['kind'],'')
-            info=platform+' · '+('V'+a['version'] if a['version'] else 'Version inconnue')
-            if installed:info+=' · Installée '+record.get('version','ZIP')
-            self.label(panel,info,10,'#c4b8ff',bg=bg).pack(anchor='w',padx=14)
-            description=self.label(panel,a['description'],10,'#bfc4cf',bg=bg,justify='left')
-            description.pack(anchor='w',padx=14,pady=(3,10))
-            panel.bind('<Configure>',lambda e,d=description:d.configure(wraplength=max(180,e.width-32)))
-            row=tk.Frame(panel,bg=bg)
-            row.pack(fill='x',padx=12)
-            if installed:
-                if a['kind']=='desktop':
-                    ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
-                ttk.Button(row,text='Restaurer',command=lambda k=k:self.restore(k)).pack(side='left',padx=4)
-                ttk.Button(row,text='Dossier',command=lambda k=k:self.open_folder(APPS/k)).pack(side='right')
+            style=dict(bg=bg,activebackground='#3B4149',activeforeground='#FFFFFF',relief='flat',bd=0,cursor='hand2',highlightthickness=0)
+            menu=tk.Menu(panel,tearoff=False,bg=bg,fg='#E0E3E8',activebackground='#344B68')
+            menu.add_command(label='Ouvrir',command=lambda a=a,i=installed:self.open_program(a,i))
+            if a.get('kind')=='desktop' and not a.get('manualInstall'):menu.add_command(label='Installer depuis un ZIP local',command=lambda a=a:self.install(a))
+            if update:menu.add_command(label='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p))
+            menu.add_command(label='Retirer des favoris' if k in self.favorites else 'Ajouter aux favoris',command=lambda k=k:self.toggle_favorite(k))
+            menu.add_command(label='Vérifier les versions',command=self.check_versions)
+            menu.add_command(label='Informations',command=lambda a=a:messagebox.showinfo(a['name'],a.get('description','')+'\nV'+a.get('version','')+'\n'+a.get('knownOrigin','')))
+            if a.get('url'):menu.add_command(label='Site officiel',command=lambda a=a:webbrowser.open(a['url']))
+            if installed:menu.add_command(label='Restaurer',command=lambda k=k:self.restore(k));menu.add_command(label='Dossier',command=lambda k=k:self.open_folder(APPS/k))
+            more=tk.Button(head,text='⋯',width=2,fg='#A5ADB8',font=('Segoe UI',13),**style);more.configure(command=lambda m=menu,w=more:m.tk_popup(w.winfo_rootx(),w.winfo_rooty()+w.winfo_height()));more.pack(side='right')
+            tk.Button(head,text='★' if k in self.favorites else '☆',width=2,fg='#75A6EA' if k in self.favorites else '#A5ADB8',font=('Segoe UI Symbol',13),command=lambda k=k:self.toggle_favorite(k),**style).pack(side='right')
+            title=tk.Label(head,text=a['name'],image=self.icons[k],compound='left',anchor='w',fg='#E0E3E8',bg=bg,font=('Segoe UI',10,'bold'));title.pack(fill='x');title.bind('<Button-1>',lambda e,a=a,i=installed:self.open_program(a,i))
+            info='V'+a['version'] if a['version'] else 'Version inconnue'
+            if installed:info+=' · Installée V'+record.get('version','ZIP')
+            elif a['kind']=='project':info+=' · Prototype local'
+            elif a['kind']=='android':info+=' · Prototype Android'
+            self.label(panel,info,9,'#A5ADB8',bg=bg).pack(anchor='w',padx=10)
+            description=self.label(panel,a['description'][:180],9,'#A5ADB8',bg=bg,justify='left',height=2,anchor='nw');description.pack(fill='x',padx=10,pady=4)
+            panel.bind('<Configure>',lambda e,d=description:d.configure(wraplength=max(140,e.width-20)))
+            row=tk.Frame(panel,bg=bg);row.pack(fill='x',side='bottom',padx=8,pady=(1,8))
+            if installed or a.get('url'):
+                ttk.Button(row,text='Ouvrir',style='Accent.TButton',command=lambda a=a,i=installed:self.open_program(a,i)).pack(side='left')
             elif a.get('manualInstall') and a.get('download'):
-                ttk.Button(row,text='Retrouver l’installation dans mon Drive',command=lambda a=a:webbrowser.open(a['download'])).pack(side='left',pady=8)
+                ttk.Button(row,text='Installateur',style='Accent.TButton',command=lambda a=a:webbrowser.open(a['download'])).pack(side='left')
+            elif a.get('projectUrl'):
+                ttk.Button(row,text='Projet',command=lambda a=a:webbrowser.open(a['projectUrl'])).pack(side='left')
             elif a['kind']=='desktop':
-                ttk.Button(row,text='Installer Windows',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left',pady=8)
-
+                ttk.Button(row,text='Installer',style='Accent.TButton',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='left')
+            else:ttk.Button(row,text='Informations',command=lambda a=a:messagebox.showinfo(a['name'],a.get('description',''))).pack(side='left')
+            if update:ttk.Button(row,text='Mettre à jour',command=lambda a=a,p=pack:self.install(a,pack=p)).pack(side='right')
+            if a.get('published') and a.get('pwa'):ttk.Button(row,text='Installer',command=lambda a=a:webbrowser.open(a['url'])).pack(side='right')
+        self.count.set(str(n)+' applications')
+        if not n:self.label(self.cards,'Aucune application correspondante.',11,'#A5ADB8').grid(row=0,column=0,pady=20)
     def check_versions(self):
         if self.checking_versions:return
         self.checking_versions=True;self.last_check=time.monotonic()
@@ -319,7 +356,7 @@ class Hub:
         name=simpledialog.askstring('Nouvelle application','Nom de l’application :',parent=self.root)
         if not name or not name.strip():return
         name=name.strip();k='custom-'+re.sub(r'[^a-z0-9]+','-',name.lower()).strip('-')+'-'+str(time.time_ns())
-        a={'id':k,'name':name,'initials':name[:2].upper(),'color':'#a998ff','description':'Application personnalisée','url':''};self.install(a)
+        a={'id':k,'name':name,'initials':name[:2].upper(),'color':'#75A6EA','description':'Application personnalisée','url':''};self.install(a)
     def install_from_web(self,a):
         pack=self.metadata.get(a['id'],{}).get('pack')
         if pack and self.github_token:
