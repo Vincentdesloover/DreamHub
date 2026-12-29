@@ -88,6 +88,7 @@ struct Status {
     installed: BTreeMap<String, InstalledSummary>,
     available: BTreeMap<String, AvailableSummary>,
     history: BTreeMap<String, Vec<String>>,
+    standalone: BTreeMap<String, String>,
     store: Option<String>,
     channel: String,
     auto_update: bool,
@@ -153,10 +154,19 @@ fn status_of(r: &Runtime) -> Status {
             }
         }
     }
+    #[cfg(windows)]
+    let standalone = windows_integration::standalone_installations()
+        .into_iter()
+        .filter(|(id, _)| !installed.contains_key(ui_id(id)))
+        .map(|(id, version)| (ui_id(&id).to_string(), version))
+        .collect();
+    #[cfg(not(windows))]
+    let standalone = BTreeMap::new();
     Status {
         installed,
         available,
         history,
+        standalone,
         store: r
             .prefs
             .as_ref()
@@ -361,6 +371,10 @@ async fn native_install(
                 .channel
                 .clone();
             let store = r.store.as_ref().ok_or("Dossier absent")?;
+            #[cfg(windows)]
+            if !store.active().contains_key(&id) && windows_integration::standalone_installations().contains_key(&id) {
+                return Err("Installation indépendante détectée ; aucune deuxième installation automatique. Conserve ses documents et utilise son propre programme de mise à jour.".into());
+            }
             let min = store.sequence();
             let cache = store.download_dir()?;
             r.busy = true;

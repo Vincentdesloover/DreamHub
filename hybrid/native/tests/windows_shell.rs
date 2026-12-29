@@ -57,3 +57,14 @@ fn real_shortcut_and_openwith_lifecycle() {
     let _ = windows_integration::unregister(root.path(), "bitmap");
     result.unwrap();
 }
+
+#[test]
+#[ignore = "requires a genuine installer run on the Windows qualification machine"]
+fn real_standalone_hub_detection() {
+    let found = windows_integration::standalone_installations();
+    match std::env::var("ANIMYOU_EXPECT_HUB_INSTALLATION").as_deref() {
+        Ok("installed") => assert_eq!(found.get("dreamhub").map(String::as_str), Some("0.90.0")),
+        Ok("removed") => assert!(!found.contains_key("dreamhub")),
+        _ => panic!("Run in the actual installer qualification only"),
+    }
+}

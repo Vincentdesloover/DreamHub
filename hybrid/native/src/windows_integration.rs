@@ -228,3 +228,63 @@ pub fn verify_shortcut(root: &Path, id: &str) -> Result<bool, String> {
     let _com = Com::init()?;
     owned_link(&link_path(id)?, root, id)
 }
+
+/// Only inspect known per-user/machine installer records. These are not signed
+/// installation receipts: never execute an uninstall command or treat them as trusted.
+pub fn standalone_installations() -> std::collections::BTreeMap<String, String> {
+    use std::{
+        os::windows::fs::MetadataExt,
+        path::{Component, Prefix},
+    };
+    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
+    let mut found = std::collections::BTreeMap::new();
+    for &id in animyou_distribution_core::APPS {
+        let Ok(name) = title(id) else { continue };
+        let bin = format!("{name}.exe");
+        let regpath = format!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{name}");
+        for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+            for view in [KEY_WOW64_64KEY, KEY_WOW64_32KEY] {
+                let Ok(reg) =
+                    RegKey::predef(hive).open_subkey_with_flags(&regpath, KEY_READ | view)
+                else {
+                    continue;
+                };
+                let get = |k| reg.get_value::<String, _>(k).unwrap_or_default();
+                if get("DisplayName") != name
+                    || !get("Publisher").eq_ignore_ascii_case("Animyou")
+                    || !get("MainBinaryName").eq_ignore_ascii_case(&bin)
+                {
+                    continue;
+                }
+                let version = get("DisplayVersion");
+                if semver::Version::parse(&version).is_err() {
+                    continue;
+                }
+                let raw = get("InstallLocation");
+                let location = PathBuf::from(raw.trim_matches('"'));
+                // Local normal drive paths only. Do not follow a registry-controlled UNC
+                // path or reparse point, and do not read user documents or launch anything.
+                if !location.is_absolute()
+                    || !matches!(location.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)))
+                    || location
+                        .components()
+                        .any(|c| matches!(c, Component::ParentDir | Component::CurDir))
+                {
+                    continue;
+                }
+                if !location.ancestors().all(|p| {
+                    fs::symlink_metadata(p)
+                        .is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0)
+                }) {
+                    continue;
+                }
+                if fs::symlink_metadata(location.join(&bin))
+                    .is_ok_and(|m| m.is_file() && m.file_attributes() & 0x400 == 0)
+                {
+                    found.entry(id.to_string()).or_insert(version);
+                }
+            }
+        }
+    }
+    found
+}
