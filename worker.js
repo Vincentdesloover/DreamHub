@@ -72,7 +72,7 @@ export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(u.pathname!=='/api/catalog')return env.ASSETS.fetch(request);
  if(request.method!=='GET')return new Response('Method not allowed',{status:405});
- const key=new Request(u.origin+'/api/catalog?v=088');
+ const key=new Request(u.origin+'/api/catalog?v=088-r2');
  const cache=caches.default;
  const cached=await cache.match(key); if(cached)return cached;
  const budget={left:45,deadline:Date.now()+14000};
