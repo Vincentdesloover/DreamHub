@@ -63,14 +63,14 @@ test('icônes PWA versionnées et identité stable',()=>{
 
 test('trois nouvelles icônes et retrait de DreamEngine',()=>{for(const n of ['DreamDrive','DreamMedia','DreamToon']) assert.ok(fs.existsSync('public/icons/'+n+'.svg'));assert.equal(discoveryCard({name:'DreamEngine',owner:{login:'Vincentdesloover'}},{publish:true,kind:'web',url:'https://dreamengine.animyou.workers.dev/'}),null);});
 
-test('V0.88 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.88'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
+test('V0.89 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.89'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
 
-test('navigation horizontale et filtres V0.88',()=>{
+test('navigation horizontale et filtres V0.89',()=>{
  const html=fs.readFileSync('public/index.html','utf8'),css=fs.readFileSync('public/style.css','utf8');
  assert.doesNotMatch(html,/<aside\b/);assert.match(html,/<header class="topbar"/);assert.match(html,/class="filterbar"/);
  assert.deepEqual([...html.matchAll(/data-filter="([^"]+)"/g)].map(m=>m[1]),['all','favorites']);
  for(const id of ['search','category','statusFilter','sort','gridBtn','listBtn','settingsBtn','about','pair'])assert.ok(html.includes('id="'+id+'"'));
- assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);assert.ok(html.includes('DreamHub-Desktop.zip?v=088'));
+ assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);assert.ok(html.includes('DreamHub-Desktop.zip?v=089'));
  const tokens=fs.readFileSync('public/animyou-tokens.css','utf8');assert.match(tokens,/--ay-app: #191B1E/);assert.match(tokens,/--ay-panel: #25272B/);assert.match(tokens,/--ay-primary: #315CA8/);
 });
 test('fonctions de versions et état PWA vérifiable',()=>{
@@ -93,4 +93,10 @@ test('nouveaux outils et séparation des versions privées',()=>{
  for(const id of ['motioneffect','project','photolab','vectorlab','dreammail']){const a=catalog.find(x=>x.id===id);assert.ok(a.published&&a.pwa&&a.version&&a.url.startsWith('https://'));}
  assert.equal(catalog.find(a=>a.id==='dreammail').url,'https://dreammail.animyou-mail.workers.dev/');
  for(const a of catalog)assert.ok(!['dreamengine','dwcdb','animyougestion','dreamweb'].includes(a.id));
+});
+
+test('Bitmap et Vector officiels conservent les identifiants historiques',()=>{
+ for(const [id,name,alias] of [['photolab','Bitmap','PhotoLab'],['vectorlab','Vector','VectorLab']]){
+  const a=catalog.find(x=>x.id===id);assert.equal(a.name,name);assert.deepEqual(a.aliases,[alias]);assert.equal(a.url,'https://'+name.toLowerCase()+'.animyou.workers.dev/');assert.equal(a.githubRepo,'Vincentdesloover/'+name);assert.equal(a.version,'0.002');assert.ok(a.published&&a.pwa);assert.deepEqual(fs.readFileSync('public/icons/'+name+'.png'),fs.readFileSync('desktop/'+id+'.png'));
+ }
 });

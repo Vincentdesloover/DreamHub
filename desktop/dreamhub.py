@@ -55,7 +55,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/hello':
             if not self.trusted() or self.headers.get('X-DreamHub-Pair')!='1':self.reply(403,{'error':'Origine refusée'});return
-            self.reply(200,{'agent':'DreamHub','version':'0.88','pairing':True});return
+            self.reply(200,{'agent':'DreamHub','version':'0.89','pairing':True});return
         if not self.authorized():return
         if self.path!='/state':self.reply(404,{});return
         self.reply(200,self.server.hub.snapshot)
@@ -150,7 +150,7 @@ class Hub:
         ttk.Button(top,text='Favoris',command=lambda:self.set_filter('favorites')).pack(side='left',padx=2)
         settings_menu=tk.Menubutton(top,text='Paramètres  ▾',bg='#30343A',fg='#E0E3E8',activebackground='#3B4149',activeforeground='#FFFFFF',relief='flat',padx=10,pady=5)
         menu=tk.Menu(settings_menu,tearoff=False,bg='#25272B',fg='#E0E3E8',activebackground='#344B68',activeforeground='#FFFFFF')
-        for label,cb in [('Vérifier les versions',self.check_versions),('Tout mettre à jour',self.update_all),('Afficher / masquer les prototypes',self.toggle_dev),('Paramètres des mises à jour',self.settings),('Ouvrir DreamHub web',lambda:webbrowser.open(ORIGIN)),('Révoquer les connexions',self.revoke_connections),('Dossier des archives',lambda:self.open_folder(ARCHIVE)),('À propos',lambda:messagebox.showinfo('À propos','DreamHub V0.88\nAnimyou — Animation Studio, Luxembourg.'))]:menu.add_command(label=label,command=cb)
+        for label,cb in [('Vérifier les versions',self.check_versions),('Tout mettre à jour',self.update_all),('Afficher / masquer les prototypes',self.toggle_dev),('Paramètres des mises à jour',self.settings),('Ouvrir DreamHub web',lambda:webbrowser.open(ORIGIN)),('Révoquer les connexions',self.revoke_connections),('Dossier des archives',lambda:self.open_folder(ARCHIVE)),('À propos',lambda:messagebox.showinfo('À propos','DreamHub V0.89\nAnimyou — Animation Studio, Luxembourg.'))]:menu.add_command(label=label,command=cb)
         settings_menu.configure(menu=menu);settings_menu.pack(side='right',padx=10)
         self.search_var=tk.StringVar();search=tk.Entry(top,textvariable=self.search_var,bg='#1D2024',fg='#E0E3E8',insertbackground='#E0E3E8',relief='flat',width=25);search.pack(side='right',padx=8,ipady=5);self.search_var.trace_add('write',lambda *_:self.render())
         filters=tk.Frame(root,bg='#25272B');filters.pack(fill='x',side='top',ipady=4)
@@ -196,7 +196,7 @@ class Hub:
         try:callback=self.completed.get_nowait()
         except queue.Empty:callback=None
         if callback:callback()
-        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.88'}
+        self.snapshot={'installed':{k:v for k,v in self.state.items() if k in {a['id'] for a in self.catalog} and (APPS/k).is_dir()},'busy':self.busy or self.bridge_busy or bool(self.pending_install),'status':self.status.get(),'catalog':updates.public_metadata(self.metadata),'autoUpdate':self.auto,'agentVersion':'0.89'}
         if not self.busy and not self.bridge_busy:
             try:d=self.requests.get_nowait()
             except queue.Empty:d=None

@@ -11,7 +11,7 @@ function link(label,url,cls){const a=create('a',cls,label);a.href=url;a.target='
 function newer(a,b){const parse=s=>String(s||'').match(/^v?(\d+(?:\.\d+)*)(?:[-+].*)?$/i)?.[1].split('.').map(Number);const x=parse(a),y=parse(b);if(!x||!y)return false;for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 const icons={star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 3h4l.7 2.7 2 .8L19 5l2 3.5-2.1 1.7v3.6l2.1 1.7-2 3.5-2.3-1.5-2 .8L14 21h-4l-.7-2.7-2-.8L5 19l-2-3.5 2.1-1.7v-3.6L3 8.5 5 5l2.3 1.5 2-.8L10 3z"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',list:'<path d="M8 5h13M8 12h13M8 19h13"/><path d="M3 5h1M3 12h1M3 19h1"/>',open:'<path d="M13 4h7v7m0-7-11 11"/><path d="M10 4H4v16h16v-6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',refresh:'<path d="M20 6v5h-5M20 11a8 8 0 1 0-2 7"/>',folder:'<path d="M3 5h7l2 3h9v12H3z"/>'};
 function drawIcon(el,id){el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>'}
-const suiteIcons={dreamphoto:'DreamPhoto.png',evolution:'Evolution.png',pvp:'PVP.svg',dreammovie:'DreamMovie.svg',dreamdrive:'DreamDrive.svg',dreammedia:'DreamMedia.svg',medialoot:'DreamMedia.svg',dreamtoon:'AniToon.png',dreamgame:'DreamGame.svg',dreamaudio:'DreamAudio.svg',dreamdirector:'DreamDirector.svg',shotmaker:'DreamDirector.svg',dreamhub:'DreamHub.svg',dreamkey:'DreamKey.svg',dreamrythmo:'DreamRythmo.svg',dreamseo:'DreamSEO.svg',dreamstopmotion:'DreamStopMotion.svg',dreamtext:'DreamText.svg',dreamtexte:'DreamText.svg',motioneffect:'MotionEffect.png',project:'Project.png',photolab:'PhotoLab.png',vectorlab:'VectorLab.png',dreammail:'DreamMail.png'};
+const suiteIcons={dreamphoto:'DreamPhoto.png',evolution:'Evolution.png',pvp:'PVP.svg',dreammovie:'DreamMovie.svg',dreamdrive:'DreamDrive.svg',dreammedia:'DreamMedia.svg',medialoot:'DreamMedia.svg',dreamtoon:'AniToon.png',dreamgame:'DreamGame.svg',dreamaudio:'DreamAudio.svg',dreamdirector:'DreamDirector.svg',shotmaker:'DreamDirector.svg',dreamhub:'DreamHub.svg',dreamkey:'DreamKey.svg',dreamrythmo:'DreamRythmo.svg',dreamseo:'DreamSEO.svg',dreamstopmotion:'DreamStopMotion.svg',dreamtext:'DreamText.svg',dreamtexte:'DreamText.svg',motioneffect:'MotionEffect.png',project:'Project.png',photolab:'Bitmap.png',vectorlab:'Vector.png',dreammail:'DreamMail.png'};
 function applicationIcon(a){const el=create('span','appicon',a.initials);el.setAttribute('aria-hidden','true');const file=suiteIcons[a.id];if(file){const img=create('img','suite-icon');img.src='icons/'+file;img.alt='';img.onerror=()=>el.replaceChildren(document.createTextNode(a.initials));el.replaceChildren(img)}return el}
 function rec(a){return connected&&local[a.id]?local[a.id]:null}
 function updateAvailable(a){const record=rec(a);return !!(record&&a.packageVersion&&newer(a.packageVersion,record.version))}
@@ -58,10 +58,10 @@ async function connectAgent(interactive=false){
      }
      let hello;
      try{hello=await localRequest('/hello',undefined,'',true)}catch{
-       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.88, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
+       if(interactive)pairMessage('Gestionnaire indisponible. Lance ou installe DreamHub Desktop V0.89, puis réessaie. Autorise l’accès au réseau local si le navigateur le demande.',true);
        return false
      }
-     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.88.',true);return false}
+     if(hello.agent!=='DreamHub'||hello.pairing!==true){if(interactive)pairMessage('Mets le gestionnaire Windows à jour vers V0.89.',true);return false}
      if(!interactive&&autoAttempted)return false;
      autoAttempted=true;
      pairMessage('Autorise la connexion dans la fenêtre DreamHub Desktop sur ton PC.',true);
@@ -80,7 +80,7 @@ async function connectAgent(interactive=false){
        if(result.status==='denied'||result.status==='expired'){pairMessage('Autorisation refusée ou expirée. Tu peux réessayer.',interactive||$('pair').open);return false}
      }
      pairMessage('Autorisation expirée. Réessaie.',interactive||$('pair').open);return false
-   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.88 est ouvert et réessaie.');return false}
+   }catch(e){if(interactive||$('pair').open)pairMessage('Connexion impossible. Vérifie que le gestionnaire V0.89 est ouvert et réessaie.');return false}
  })().finally(()=>{pairingFlight=null});
  return pairingFlight
 }

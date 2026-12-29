@@ -405,30 +405,33 @@
   },
   {
     "id": "photolab",
-    "name": "PhotoLab",
-    "initials": "PL",
+    "name": "Bitmap",
+    "initials": "B",
     "color": "#75A6EA",
     "category": "Image",
     "categories": [
       "Image"
     ],
     "description": "Retouche bitmap, calques, masques et création graphique.",
-    "version": "0.001",
-    "url": "https://photolab.animyou.workers.dev/",
+    "version": "0.002",
+    "url": "https://bitmap.animyou.workers.dev/",
     "kind": "web",
-    "githubRepo": "Vincentdesloover/PhotoLab",
+    "githubRepo": "Vincentdesloover/Bitmap",
     "assetName": "",
     "download": "",
     "knownAt": "2026-12-29",
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "versionPath": "release.json",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "aliases": [
+      "PhotoLab"
+    ]
   },
   {
     "id": "vectorlab",
-    "name": "VectorLab",
-    "initials": "VL",
+    "name": "Vector",
+    "initials": "V",
     "color": "#75A6EA",
     "category": "Image",
     "categories": [
@@ -436,17 +439,20 @@
       "Animation"
     ],
     "description": "Illustration vectorielle, typographie et création graphique.",
-    "version": "0.001",
-    "url": "https://vectorlab.animyou.workers.dev/",
+    "version": "0.002",
+    "url": "https://vector.animyou.workers.dev/",
     "kind": "web",
-    "githubRepo": "Vincentdesloover/VectorLab",
+    "githubRepo": "Vincentdesloover/Vector",
     "assetName": "",
     "download": "",
     "knownAt": "2026-12-29",
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "versionPath": "release.json",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "aliases": [
+      "VectorLab"
+    ]
   },
   {
     "id": "dreammail",
