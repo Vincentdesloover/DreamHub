@@ -21,6 +21,18 @@ def pe_x64(path):
   f.seek(off)
   if f.read(4)!=b'PE\0\0' or struct.unpack('<H',f.read(2))[0]!=0x8664:raise ValueError('Not a Windows x64 PE executable')
 
+def pe_nsis(path):
+ # Standard NSIS Unicode bootstrapper may be PE32 even for an x64 payload.
+ # Qualification separately checks the actual x64 installed executable.
+ with path.open('rb') as f:
+  if f.read(2)!=b'MZ':raise ValueError('Not a PE installer')
+  f.seek(0x3c);off=struct.unpack('<I',f.read(4))[0]
+  if off>path.stat().st_size-24:raise ValueError('Invalid PE offset')
+  f.seek(off)
+  if f.read(4)!=b'PE\0\0' or struct.unpack('<H',f.read(2))[0] not in (0x14c,0x8664):raise ValueError('Invalid NSIS PE machine')
+  f.seek(0)
+  if b'NullsoftInst' not in f.read(min(path.stat().st_size,16*1024*1024)):raise ValueError('No NSIS signature')
+
 def record(path):
  h=hashlib.sha256();size=0
  with path.open('rb') as f:
@@ -32,7 +44,11 @@ def package(app,version,display,channel,root,exe,output):
  if channel=='stable' and '-' in version:raise ValueError('Stable prerelease refused')
  root=root.resolve();output=output.resolve()
  if root==output or root in output.parents:raise ValueError('Output must be outside payload')
- exe=check_path(exe);pe_x64(root/exe)
+ exe=check_path(exe)
+ if app=='dreamhub':
+  if exe!='DreamHubSetup.exe':raise ValueError('DreamHub distribution must contain the official NSIS installer only')
+  pe_nsis(root/exe)
+ else:pe_x64(root/exe)
  output.mkdir(parents=True,exist_ok=True);chunksdir=output/'chunks';chunksdir.mkdir(exist_ok=True)
  inventory={};seen=set();paths=[]
  for p in sorted(root.rglob('*')):
@@ -43,6 +59,7 @@ def package(app,version,display,channel,root,exe,output):
   if key in seen:raise ValueError('Windows case collision')
   seen.add(key);inventory[name]=record(p);paths.append((p,name))
  if exe not in inventory:raise ValueError('Missing executable')
+ if app=='dreamhub' and set(inventory)!={'DreamHubSetup.exe'}:raise ValueError('Unexpected DreamHub installer sidecar')
  archive=output/f'{app}-{version}-{channel}-windows-x64.zip'
  if archive.exists():raise FileExistsError('Refusing to overwrite an immutable release')
  with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
@@ -76,6 +93,7 @@ def sign_index(out,items,seq,key,valid_days):
  for metadata in items:
   row=json.loads(metadata.read_text());app,version,channel=row['app'],row['version'],row['channel']
   if app not in APPS or channel not in ('stable','beta') or not re.fullmatch(r'(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[a-zA-Z0-9.-]+)?',version):raise ValueError('Invalid signed package identification')
+  if app=='dreamhub' and (row.get('executable')!='DreamHubSetup.exe' or set(row.get('files',{}))!={'DreamHubSetup.exe'}):raise ValueError('DreamHub updater must be a single installer')
   archive=metadata.parent/f'{app}-{version}-{channel}-windows-x64.zip'
   if record(archive)!={'bytes':row['bytes'],'sha256':row['sha256']}:raise ValueError('Archive differs from build metadata')
   with archive.open('rb') as binary:

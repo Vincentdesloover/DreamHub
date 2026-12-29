@@ -260,6 +260,49 @@ impl VerifiedIndex {
         &self.index.packages
     }
 }
+/// DreamHub uses the standard signed index, but its own update is an installer,
+/// never a second managed copy of the running application.
+pub const HUB_INSTALLER: &str = "DreamHubSetup.exe";
+pub fn is_hub_installer(p: &Package) -> bool {
+    p.app == "dreamhub"
+        && p.executable == HUB_INSTALLER
+        && p.files.len() == 1
+        && p.files.contains_key(HUB_INSTALLER)
+}
+impl VerifiedIndex {
+    pub fn fresh_at(&self, now: u64) -> bool {
+        self.index.issued_at <= now.saturating_add(300) && self.index.expires_at > now
+    }
+    /// The caller must pass the exact version the user confirmed. A newer
+    /// catalog cannot silently replace that selection. Restores are explicit.
+    pub fn hub_installer(
+        &self,
+        channel_name: &str,
+        current: &str,
+        expected: &str,
+        restore: bool,
+        at: u64,
+    ) -> Result<&Package> {
+        require(self.fresh_at(at), "Catalogue expiré")?;
+        channel(channel_name)?;
+        let current = version(current)?;
+        let wanted = version(expected)?;
+        require(
+            if restore {
+                wanted < current
+            } else {
+                wanted > current
+            },
+            "Mise à jour ou restauration de version invalide",
+        )?;
+        let p = self
+            .packages()
+            .iter()
+            .find(|p| is_hub_installer(p) && p.channel == channel_name && p.version == expected)
+            .ok_or("Installateur DreamHub signé indisponible")?;
+        Ok(p)
+    }
+}
 fn validate_package(p: &Package) -> Result<()> {
     app_id(&p.app)?;
     channel(&p.channel)?;

@@ -1,7 +1,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #[cfg(windows)]
 mod windows_integration;
-use animyou_distribution_core::{Store, VerifiedIndex, assemble_package, verify_index};
+use animyou_distribution_core::{
+    Store, VerifiedIndex, assemble_package, is_hub_installer, verify_index,
+};
+const HUB_VERSION: &str = env!("CARGO_PKG_VERSION");
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -82,6 +85,7 @@ struct AvailableSummary {
     display_version: String,
     channel: String,
     bytes: u64,
+    restore: bool,
 }
 #[derive(Serialize)]
 struct Status {
@@ -89,6 +93,8 @@ struct Status {
     available: BTreeMap<String, AvailableSummary>,
     history: BTreeMap<String, Vec<String>>,
     standalone: BTreeMap<String, String>,
+    hub_version: String,
+    hub_updates: Vec<AvailableSummary>,
     store: Option<String>,
     channel: String,
     auto_update: bool,
@@ -131,8 +137,26 @@ fn status_of(r: &Runtime) -> Status {
             }
         }
     }
-    if let Some(idx) = &r.index {
+    let mut hub_updates = Vec::new();
+    if let Some(idx) = r
+        .index
+        .as_ref()
+        .filter(|idx| now().is_ok_and(|at| idx.fresh_at(at)))
+    {
         for p in idx.packages().iter().filter(|x| x.channel == c) {
+            if p.app == "dreamhub" {
+                if is_hub_installer(p) && p.version != HUB_VERSION {
+                    hub_updates.push(AvailableSummary {
+                        version: p.version.clone(),
+                        display_version: p.display_version.clone(),
+                        channel: p.channel.clone(),
+                        bytes: p.bytes,
+                        restore: semver::Version::parse(&p.version).ok()
+                            < semver::Version::parse(HUB_VERSION).ok(),
+                    });
+                }
+                continue;
+            }
             let i = ui_id(&p.app);
             let replace = available
                 .get(i)
@@ -149,6 +173,7 @@ fn status_of(r: &Runtime) -> Status {
                         display_version: p.display_version.clone(),
                         channel: p.channel.clone(),
                         bytes: p.bytes,
+                        restore: false,
                     },
                 );
             }
@@ -162,11 +187,14 @@ fn status_of(r: &Runtime) -> Status {
         .collect();
     #[cfg(not(windows))]
     let standalone = BTreeMap::new();
+    hub_updates.sort_by_key(|p| std::cmp::Reverse(semver::Version::parse(&p.version).ok()));
     Status {
         installed,
         available,
         history,
         standalone,
+        hub_version: HUB_VERSION.into(),
+        hub_updates,
         store: r
             .prefs
             .as_ref()
@@ -228,7 +256,7 @@ fn fetch_chunk(c: &animyou_distribution_core::Chunk, out: &mut dyn Write) -> Res
 }
 fn allowed_id(id: &str) -> Result<String, String> {
     let a = catalog_id(id);
-    if animyou_distribution_core::APPS.contains(&a) {
+    if a != "dreamhub" && animyou_distribution_core::APPS.contains(&a) {
         Ok(a.into())
     } else {
         Err("Logiciel Windows hors catalogue signé".into())
@@ -296,6 +324,7 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
                 Ok(status_of(&r))
             }
             Err(err) => {
+                r.index = None;
                 r.message = err.clone();
                 Err(err)
             }
@@ -452,6 +481,109 @@ async fn native_install(
     })
     .await
     .map_err(e)?
+}
+/// Self updates are never installed into the managed-app directory. A fresh
+/// signed catalog must contain exactly the confirmed installer. The official
+/// NSIS program runs interactively as the current user, then Hub exits; only
+/// a subsequent executable launch confirms the installed version.
+#[tauri::command]
+async fn native_self_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    version: String,
+    restore: bool,
+    confirmed: bool,
+) -> Result<(), String> {
+    if !confirmed {
+        return Err("Confirmation nécessaire".into());
+    }
+    key()?;
+    #[cfg(not(windows))]
+    return Err("Installateur Windows uniquement".into());
+    #[cfg(windows)]
+    {
+        let shared = state.inner.clone();
+        let base = app
+            .path()
+            .app_local_data_dir()
+            .map_err(e)?
+            .join("hub-update-cache");
+        tauri::async_runtime::spawn_blocking(move || {
+            let (channel, min) = {
+                let mut r = shared
+                    .try_lock()
+                    .map_err(|_| "Opération Windows en cours")?;
+                if r.busy {
+                    return Err("Opération Windows en cours".into());
+                }
+                let channel = r
+                    .prefs
+                    .as_ref()
+                    .ok_or("Configuration absente")?
+                    .channel
+                    .clone();
+                let min = r.store.as_ref().ok_or("Dossier absent")?.sequence();
+                r.busy = true;
+                (channel, min)
+            };
+            let prepared = (|| {
+                let idx = get_index(min)?;
+                let p = idx
+                    .hub_installer(&channel, HUB_VERSION, &version, restore, now()?)?
+                    .clone();
+                // Persist the high-water mark before downloading a package;
+                // old signed catalogs cannot subsequently offer a rollback.
+                {
+                    let mut r = shared.lock().map_err(e)?;
+                    r.store
+                        .as_mut()
+                        .ok_or("Dossier absent")?
+                        .accept_index(&idx)?;
+                    r.index = Some(idx.clone());
+                }
+                // Version+hash are canonical and validated by the signed index.
+                // Separate stores allow a deliberate restore, not an automatic downgrade.
+                let root = base.join(format!("{}-{}", &p.version, &p.sha256[..16]));
+                fs::create_dir_all(&root).map_err(e)?;
+                let mut stage = Store::open(&root, key()?)?;
+                let cache = stage.download_dir()?;
+                let archive = assemble_package(&p, &cache, fetch_chunk, |done, total| {
+                    let _ = app.emit(
+                        "native-progress",
+                        Progress {
+                            app: "dreamhub".into(),
+                            phase: "Installateur signé".into(),
+                            done,
+                            total,
+                        },
+                    );
+                })?;
+                stage.install(&idx, &p, &archive)?;
+                // Recheck the entire inventory and signature immediately before launching.
+                let installer = stage.executable("dreamhub")?;
+                let parent = installer.parent().ok_or("Installateur invalide")?;
+                std::process::Command::new(&installer)
+                    .current_dir(parent)
+                    .spawn()
+                    .map_err(e)?;
+                Ok::<(), String>(())
+            })();
+            let mut r = shared.lock().map_err(e)?;
+            if let Err(err) = prepared {
+                r.busy = false;
+                r.message = err.clone();
+                return Err(err);
+            }
+            // No success claim about installation. The existing app closes
+            // only after the verified executable process has started.
+            r.message = "Installateur lancé ; installation à confirmer au redémarrage".into();
+            drop(r);
+            app.exit(0);
+            Ok(())
+        })
+        .await
+        .map_err(e)?
+    }
 }
 #[tauri::command]
 async fn native_uninstall(
@@ -631,6 +763,7 @@ fn main() {
             native_refresh,
             native_settings,
             native_install,
+            native_self_update,
             native_uninstall,
             native_rollback,
             native_launch,

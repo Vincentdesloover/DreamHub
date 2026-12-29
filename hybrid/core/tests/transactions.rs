@@ -445,3 +445,104 @@ fn signed_windows_executable_install_update_launch_rollback() {
     assert!(store.executable("bitmap").is_err());
     assert_eq!(fs::read(doc).unwrap(), b"user document must survive");
 }
+
+#[test]
+fn hub_update_requires_exact_signed_installer_version_channel_and_fresh_index() {
+    fn hub(v: &str, channel: &str, name: &str) -> (Package, Vec<u8>) {
+        let files = [(name, b"installer fixture".as_slice())];
+        let archive = zip_bytes(&files);
+        let mut p = package(v, &archive, &files);
+        p.app = "dreamhub".into();
+        p.channel = channel.into();
+        p.executable = name.into();
+        (p, archive)
+    }
+    let (old, _) = hub("0.89.0", "stable", HUB_INSTALLER);
+    let (new, archive) = hub("0.91.0", "stable", HUB_INSTALLER);
+    let (beta, _) = hub("0.92.0-beta.1", "beta", HUB_INSTALLER);
+    let (wrong, _) = hub("0.93.0", "stable", "DreamHub.exe");
+    let idx = verified(vec![old.clone(), new.clone(), beta, wrong], 7);
+    assert_eq!(
+        idx.hub_installer("stable", "0.90.0", "0.91.0", false, NOW)
+            .unwrap(),
+        &new
+    );
+    assert_eq!(
+        idx.hub_installer("stable", "0.90.0", "0.89.0", true, NOW)
+            .unwrap(),
+        &old
+    );
+    for (channel, v, restore, now) in [
+        ("stable", "0.89.0", false, NOW),
+        ("stable", "0.91.0", true, NOW),
+        ("stable", "0.90.0", false, NOW),
+        ("stable", "0.92.0-beta.1", false, NOW),
+        ("stable", "0.93.0", false, NOW),
+        ("stable", "0.94.0", false, NOW),
+        ("stable", "0.91.0", false, NOW + 3601),
+    ] {
+        assert!(
+            idx.hub_installer(channel, "0.90.0", v, restore, now)
+                .is_err()
+        );
+    }
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let mut store = Store::open(root.path(), key().verifying_key().to_bytes()).unwrap();
+    store
+        .install(&idx, &new, &save(scratch.path(), "hub.zip", &archive))
+        .unwrap();
+    let installer = store.executable("dreamhub").unwrap();
+    assert_eq!(fs::read(&installer).unwrap(), b"installer fixture");
+    fs::write(&installer, b"tampered").unwrap();
+    assert!(store.executable("dreamhub").is_err());
+}
+
+/// Only the disposable Windows qualification runner supplies real NSIS installers.
+/// We exercise the exact signed selection, staging and launch-path verification
+/// used by the app. The runner then runs these paths and checks install/restore.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires two genuine NSIS installers; Windows qualification only"]
+fn stage_signed_real_hub_installers_for_windows_qualification() {
+    let root = std::path::PathBuf::from(std::env::var_os("ANIMYOU_HUB_QUALIFICATION_DIR").unwrap());
+    assert!(root.is_dir() && fs::read_dir(&root).unwrap().next().is_none());
+    let mut records = Vec::new();
+    for (version, var) in [
+        ("0.90.0", "ANIMYOU_HUB_FIXTURE_OLD"),
+        ("0.90.1", "ANIMYOU_HUB_FIXTURE_NEW"),
+    ] {
+        let bytes = fs::read(std::env::var_os(var).unwrap()).unwrap();
+        assert_eq!(&bytes[..2], b"MZ");
+        let files = [(HUB_INSTALLER, bytes.as_slice())];
+        let archive = zip_bytes(&files);
+        let mut p = package(version, &archive, &files);
+        p.app = "dreamhub".into();
+        p.executable = HUB_INSTALLER.into();
+        records.push((p, archive));
+    }
+    let idx = verified(records.iter().map(|(p, _)| p.clone()).collect(), 9);
+    let mut paths = Vec::new();
+    for (p, a) in records {
+        let restore = p.version == "0.90.0";
+        let current = if restore { "0.90.1" } else { "0.90.0" };
+        assert_eq!(
+            idx.hub_installer("stable", current, &p.version, restore, NOW)
+                .unwrap(),
+            &p
+        );
+        let dir = root.join(&p.version);
+        fs::create_dir(&dir).unwrap();
+        let mut store = Store::open(&dir, key().verifying_key().to_bytes()).unwrap();
+        let a = save(&root, &format!("{}.zip", p.version), &a);
+        store.install(&idx, &p, &a).unwrap();
+        paths.push(
+            store
+                .executable("dreamhub")
+                .unwrap()
+                .to_string_lossy()
+                .into_owned(),
+        );
+    }
+    fs::write(root.join("installer-paths.txt"), paths.join("\n")).unwrap();
+}

@@ -272,6 +272,20 @@ pub fn standalone_installations() -> std::collections::BTreeMap<String, String> 
                 {
                     continue;
                 }
+                // GetDriveTypeW: DRIVE_REMOVABLE=2, DRIVE_FIXED=3.
+                // Avoid network, unknown and disconnected mapped drives entirely.
+                let Some(drive) = location.ancestors().last() else {
+                    continue;
+                };
+                let root = wide(drive.as_os_str());
+                let kind = unsafe {
+                    windows::Win32::Storage::FileSystem::GetDriveTypeW(windows::core::PCWSTR(
+                        root.as_ptr(),
+                    ))
+                };
+                if !matches!(kind, 2 | 3) {
+                    continue;
+                }
                 if !location.ancestors().all(|p| {
                     fs::symlink_metadata(p)
                         .is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0)
