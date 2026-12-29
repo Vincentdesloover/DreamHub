@@ -442,9 +442,8 @@ impl Store {
             "Dossier DreamHub invalide",
         )?;
         let lock_path = root.join(".lock");
-        if lock_path.exists() {
-            require(exists_regular(&lock_path)?, "Verrou invalide")?;
-        }
+        // symlink_metadata must run even for dangling links; exists() follows links.
+        let _ = exists_regular(&lock_path)?;
         let lock = fs::OpenOptions::new()
             .create(true)
             .read(true)
@@ -683,8 +682,8 @@ impl Store {
             safe_dir(&root)?;
             for (n, record) in &v.files {
                 let p = safe_path_chain(&root, &clean_relative(n)?)?;
-                match sha_file(&p) {
-                    Ok((bytes, digest)) if bytes == record.bytes && digest == record.sha256 => {
+                match checked_record(&p, record) {
+                    Ok(()) => {
                         if let Err(e) = fs::remove_file(&p) {
                             kept.push(format!("{}: {}", n, e));
                         }
@@ -734,15 +733,23 @@ fn validate_installed(v: &Installed) -> Result<()> {
     }
     Ok(())
 }
+fn checked_record(p: &Path, f: &FileRecord) -> Result<()> {
+    let meta = fs::symlink_metadata(p).map_err(err)?;
+    require(
+        meta.is_file() && !is_link(&meta) && meta.len() == f.bytes,
+        "Taille ou type de fichier installé incorrect",
+    )?;
+    let (n, d) = sha_file(p)?;
+    require(
+        n == f.bytes && d == f.sha256,
+        "Fichier installé modifié ou corrompu",
+    )
+}
 fn verify_installed_files(root: &Path, v: &Installed) -> Result<()> {
     safe_dir(root)?;
     for (n, f) in &v.files {
         let p = safe_path_chain(root, &clean_relative(n)?)?;
-        let (n, d) = sha_file(&p)?;
-        require(
-            n == f.bytes && d == f.sha256,
-            "Fichier installé modifié ou corrompu",
-        )?;
+        checked_record(&p, f)?;
     }
     let mut stack = vec![(root.to_owned(), String::new())];
     let mut visited = 0;

@@ -72,7 +72,25 @@ def sign_index(out,items,seq,key,valid_days):
  out=out.resolve();key=key.resolve();
  if out==key or out in key.parents:raise ValueError('Signing key may not be in distributable assets')
  if not 1<=valid_days<=31 or seq<=0:raise ValueError('Invalid sequence/expiration')
- rows=[json.loads(p.read_text()) for p in items]
+ rows=[]
+ for metadata in items:
+  row=json.loads(metadata.read_text());app,version,channel=row['app'],row['version'],row['channel']
+  if app not in APPS or channel not in ('stable','beta') or not re.fullmatch(r'(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[a-zA-Z0-9.-]+)?',version):raise ValueError('Invalid signed package identification')
+  archive=metadata.parent/f'{app}-{version}-{channel}-windows-x64.zip'
+  if record(archive)!={'bytes':row['bytes'],'sha256':row['sha256']}:raise ValueError('Archive differs from build metadata')
+  with archive.open('rb') as binary:
+   for chunk in row['chunks']:
+    h=chunk['sha256'];n=chunk['bytes'];p=metadata.parent/'chunks'/(h+'.bin')
+    if n<=0 or n>CHUNK or not re.fullmatch(r'[0-9a-f]{64}',h) or record(p)!={'bytes':n,'sha256':h} or hashlib.sha256(binary.read(n)).hexdigest()!=h:raise ValueError('Segment differs from the actual archive')
+   if binary.read(1):raise ValueError('Segments do not cover archive')
+  with zipfile.ZipFile(archive) as z:
+   if z.testzip() is not None or sorted(z.namelist())!=sorted(row['files']):raise ValueError('Inventory differs from archive')
+   for name,f in row['files'].items():
+    check_path(name);h=hashlib.sha256();size=0
+    with z.open(name) as source:
+     for b in iter(lambda:source.read(1024*1024),b''):size+=len(b);h.update(b)
+    if (size,h.hexdigest())!=(f['bytes'],f['sha256']):raise ValueError('File differs from signed inventory')
+  rows.append(row)
  now=int(time.time()); raw=json.dumps({'schema':1,'sequence':seq,'issued_at':now,'expires_at':now+valid_days*86400,'packages':rows},ensure_ascii=False,separators=(',',':')).encode()
  if len(raw)>2*1024*1024:raise ValueError('Manifest too large')
  out.mkdir(exist_ok=True,parents=True);manifest=out/'index.json';sig=out/'index.sig'

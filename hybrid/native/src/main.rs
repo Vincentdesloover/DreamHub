@@ -241,12 +241,20 @@ where
     result
 }
 #[tauri::command]
-fn native_status(state: State<'_, AppState>) -> Result<Status, String> {
-    let r = state.inner.lock().map_err(e)?;
-    Ok(status_of(&r))
+async fn native_status(state: State<'_, AppState>) -> Result<Status, String> {
+    let shared = state.inner.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let r = shared
+            .try_lock()
+            .map_err(|_| "Opération Windows en cours".to_string())?;
+        Ok(status_of(&r))
+    })
+    .await
+    .map_err(e)?
 }
 #[tauri::command]
 async fn native_choose_store(app: AppHandle, state: State<'_, AppState>) -> Result<Status, String> {
+    key()?; // No setup side effects in a build without a trusted release key.
     let shared = state.inner.clone();
     let config = state.config.clone();
     tauri::async_runtime::spawn_blocking(move||{let chosen=app.dialog().file().set_title("Choisir le dossier des logiciels Animyou").blocking_pick_folder().ok_or("Sélection annulée")?.into_path().map_err(e)?;let path=chosen.join("Animyou-Applications");if !path.exists(){fs::create_dir(&path).map_err(e)?;}with_busy(shared,|r|{if r.store.as_ref().is_some_and(|s|!s.active().is_empty()){return Err("Désinstalle ou sauvegarde d’abord les logiciels gérés par ce dossier ; aucun déplacement automatique".into())}let store=Store::open(&path,key()?)?;let prefs=Preferences{store:path,channel:r.prefs.as_ref().map(|x|x.channel.clone()).unwrap_or("stable".into()),auto_update:r.prefs.as_ref().is_some_and(|x|x.auto_update)};config_write(&config,&prefs)?;r.store=Some(store);r.prefs=Some(prefs);r.message="Dossier d’installation enregistré".into();Ok(status_of(r))})}).await.map_err(e)?
@@ -255,16 +263,33 @@ async fn native_choose_store(app: AppHandle, state: State<'_, AppState>) -> Resu
 async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
     let shared = state.inner.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        with_busy(shared, |r| {
-            let min = r.store.as_ref().map(Store::sequence).unwrap_or(0);
-            let idx = get_index(min)?;
-            if let Some(store) = r.store.as_mut() {
-                store.accept_index(&idx)?;
+        let min = {
+            let mut r = shared
+                .try_lock()
+                .map_err(|_| "Opération Windows en cours".to_string())?;
+            if r.busy {
+                return Err("Opération Windows en cours".into());
             }
-            r.index = Some(idx);
-            r.message = "Catalogue Windows signé vérifié".into();
-            Ok(status_of(r))
-        })
+            r.busy = true;
+            r.store.as_ref().map(Store::sequence).unwrap_or(0)
+        };
+        let fetched = get_index(min);
+        let mut r = shared.lock().map_err(e)?;
+        r.busy = false;
+        match fetched {
+            Ok(idx) => {
+                if let Some(store) = r.store.as_mut() {
+                    store.accept_index(&idx)?;
+                }
+                r.index = Some(idx);
+                r.message = "Catalogue Windows signé vérifié".into();
+                Ok(status_of(&r))
+            }
+            Err(err) => {
+                r.message = err.clone();
+                Err(err)
+            }
+        }
     })
     .await
     .map_err(e)?
@@ -278,7 +303,13 @@ fn native_settings(
     if !matches!(channel.as_str(), "stable" | "beta") {
         return Err("Canal invalide".into());
     }
-    let mut r = state.inner.lock().map_err(e)?;
+    let mut r = state
+        .inner
+        .try_lock()
+        .map_err(|_| "Opération Windows en cours".to_string())?;
+    if r.busy {
+        return Err("Opération Windows en cours".into());
+    }
     let p = r
         .prefs
         .as_mut()
@@ -314,23 +345,36 @@ async fn native_install(
     let id = allowed_id(&id)?;
     let shared = state.inner.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        with_busy(shared, |r| {
+        // Hold the mutex only for state transitions, not for network I/O. Existing installed
+        // applications can still launch while the new version is being downloaded.
+        let (channel, min, cache) = {
+            let mut r = shared
+                .try_lock()
+                .map_err(|_| "Opération Windows en cours".to_string())?;
+            if r.busy {
+                return Err("Opération Windows en cours".into());
+            }
             let c = r
                 .prefs
                 .as_ref()
                 .ok_or("Choisir le dossier d’installation")?
                 .channel
                 .clone();
-            let idx = get_index(r.store.as_ref().ok_or("Dossier absent")?.sequence())?;
+            let store = r.store.as_ref().ok_or("Dossier absent")?;
+            let min = store.sequence();
+            let cache = store.download_dir()?;
+            r.busy = true;
+            (c, min, cache)
+        };
+        let downloaded = (|| {
+            let idx = get_index(min)?;
             let p = idx
                 .packages()
                 .iter()
-                .filter(|p| p.app == id && p.channel == c)
+                .filter(|p| p.app == id && p.channel == channel)
                 .max_by_key(|p| semver::Version::parse(&p.version).ok())
                 .cloned()
                 .ok_or("Aucune distribution Windows signée disponible")?;
-            let store = r.store.as_mut().ok_or("Dossier absent")?;
-            let cache = store.download_dir()?;
             let archive = assemble_package(&p, &cache, fetch_chunk, |done, total| {
                 let _ = app.emit(
                     "native-progress",
@@ -342,6 +386,11 @@ async fn native_install(
                     },
                 );
             })?;
+            Ok::<_, String>((idx, p, archive))
+        })();
+        let mut r = shared.lock().map_err(e)?;
+        let result = (|| {
+            let (idx, p, archive) = downloaded?;
             let _ = app.emit(
                 "native-progress",
                 Progress {
@@ -351,6 +400,7 @@ async fn native_install(
                     total: p.bytes,
                 },
             );
+            let store = r.store.as_mut().ok_or("Dossier absent")?;
             store.install(&idx, &p, &archive)?;
             let mut warning = String::new();
             #[cfg(windows)]
@@ -375,8 +425,16 @@ async fn native_install(
                     total: p.bytes,
                 },
             );
-            Ok(status_of(r))
-        })
+            Ok::<(), String>(())
+        })();
+        r.busy = false;
+        match result {
+            Ok(()) => Ok(status_of(&r)),
+            Err(err) => {
+                r.message = err.clone();
+                Err(err)
+            }
+        }
     })
     .await
     .map_err(e)?
@@ -454,21 +512,32 @@ async fn native_rollback(
     .map_err(e)?
 }
 #[tauri::command]
-fn native_launch(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<Status, String> {
+async fn native_launch(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Status, String> {
     let id = allowed_id(&id)?;
-    let mut r = state.inner.lock().map_err(e)?;
-    if running(&mut r, &id) {
-        return Err("Le logiciel est déjà ouvert".into());
-    }
-    let exe = r.store.as_ref().ok_or("Dossier absent")?.executable(&id)?;
-    let work = app.path().document_dir().map_err(e)?;
-    let child = std::process::Command::new(exe)
-        .current_dir(work)
-        .spawn()
-        .map_err(e)?;
-    r.children.insert(id, child);
-    r.message = "Logiciel lancé".into();
-    Ok(status_of(&r))
+    let shared = state.inner.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut r = shared.try_lock().map_err(|_| {
+            "Installation en cours de validation, réessaie dans un instant".to_string()
+        })?;
+        if running(&mut r, &id) {
+            return Err("Le logiciel est déjà ouvert".into());
+        }
+        let exe = r.store.as_ref().ok_or("Dossier absent")?.executable(&id)?;
+        let work = app.path().document_dir().map_err(e)?;
+        let child = std::process::Command::new(exe)
+            .current_dir(work)
+            .spawn()
+            .map_err(e)?;
+        r.children.insert(id, child);
+        r.message = "Logiciel lancé".into();
+        Ok(status_of(&r))
+    })
+    .await
+    .map_err(e)?
 }
 #[tauri::command]
 fn native_open_web(app: AppHandle, id: String) -> Result<(), String> {
@@ -501,6 +570,33 @@ fn main() {
                             }
                             Err(err) => runtime.message = err,
                         }
+                    }
+                }
+            }
+            if runtime.prefs.is_none() && !config.exists() {
+                if let Ok(k) = key() {
+                    let root = app
+                        .path()
+                        .app_local_data_dir()?
+                        .join("managed-applications");
+                    let created = fs::create_dir_all(&root)
+                        .map_err(e)
+                        .and_then(|_| Store::open(&root, k));
+                    match created {
+                        Ok(store) => {
+                            let prefs = Preferences {
+                                store: root,
+                                channel: "stable".into(),
+                                auto_update: false,
+                            };
+                            if let Err(err) = config_write(&config, &prefs) {
+                                runtime.message = err;
+                            } else {
+                                runtime.prefs = Some(prefs);
+                                runtime.store = Some(store);
+                            }
+                        }
+                        Err(err) => runtime.message = err,
                     }
                 }
             }

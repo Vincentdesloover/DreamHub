@@ -1,0 +1,30 @@
+   Compiling animyou-distribution-core v0.1.0 (/workspace/scratch/86cdc430b15e/animyou-hybrid-v001/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.75s
+     Running unittests src/lib.rs (target/debug/build/animyou-distribution-core/76b237973983e6d9/out/animyou_distribution_core-76b237973983e6d9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/transactions.rs (target/debug/build/animyou-distribution-core/84ea2af827ac2616/out/transactions-84ea2af827ac2616)
+
+running 10 tests
+test nonempty_unrelated_store_refused ... ok
+test dangling_lock_symlink_cannot_create_outside_file ... ok
+test partial_download_reuses_verified_chunks ... ok
+test symlink_in_versions_cannot_escape ... ok
+test no_unsigned_replay_with_forged_local_state ... ok
+test openssl_release_signer_interoperability ... ok
+test archive_tampering_and_signed_inventory_fail_closed ... ok
+test catalog_forbids_unknown_apps_case_collisions_and_invalid_paths ... ok
+test signature_expiry_and_anti_rollback ... ok
+test real_install_reopen_upgrade_rollback_and_uninstall_preserve_documents ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+   Doc-tests animyou_distribution_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

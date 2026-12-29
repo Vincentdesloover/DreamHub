@@ -315,3 +315,73 @@ fn symlink_in_versions_cannot_escape() {
     );
     assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn dangling_lock_symlink_cannot_create_outside_file() {
+    use std::os::unix::fs::symlink;
+    let root = tempdir().unwrap();
+    let outside = tempdir().unwrap();
+    let k = key().verifying_key().to_bytes();
+    drop(Store::open(root.path(), k).unwrap());
+    fs::remove_file(root.path().join(".lock")).unwrap();
+    let target = outside.path().join("unexpected");
+    symlink(&target, root.path().join(".lock")).unwrap();
+    assert!(Store::open(root.path(), k).is_err());
+    assert!(!target.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn openssl_release_signer_interoperability() {
+    use std::process::Command;
+    let dir = tempdir().unwrap();
+    let keyfile = dir.path().join("test-only.pem");
+    let pubfile = dir.path().join("public.der");
+    let sigfile = dir.path().join("index.sig");
+    assert!(
+        Command::new("openssl")
+            .args(["genpkey", "-algorithm", "ED25519", "-out"])
+            .arg(&keyfile)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert!(
+        Command::new("openssl")
+            .args(["pkey", "-in"])
+            .arg(&keyfile)
+            .args(["-pubout", "-outform", "DER", "-out"])
+            .arg(&pubfile)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let der = fs::read(pubfile).unwrap();
+    assert_eq!(
+        &der[..12],
+        &[
+            0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00
+        ]
+    );
+    let pubkey: [u8; 32] = der[12..].try_into().unwrap();
+    let (p, _) = fixture("0.0.3", b"test only");
+    let (raw, _) = index(vec![p], 1);
+    let indexfile = save(dir.path(), "index.json", &raw);
+    assert!(
+        Command::new("openssl")
+            .args(["pkeyutl", "-sign", "-rawin", "-inkey"])
+            .arg(&keyfile)
+            .args(["-in"])
+            .arg(&indexfile)
+            .args(["-out"])
+            .arg(&sigfile)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert!(verify_index(&raw, &fs::read(sigfile).unwrap(), &pubkey, NOW, 1).is_ok());
+}
