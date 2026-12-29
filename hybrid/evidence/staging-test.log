@@ -1,0 +1,9 @@
+Signed manifest sequence 1, 1 package(s)
+Verified immutable distribution staging: sequence 1, 1 packages
+Signed manifest sequence 2, 1 package(s)
+Verified immutable distribution staging: sequence 2, 1 packages
+PASS sequence replay rejected
+PASS revoked release cannot remain in index
+Signed manifest sequence 3, 0 package(s)
+Verified immutable distribution staging: sequence 3, 0 packages
+PASS explicit emergency revocation of all packages
