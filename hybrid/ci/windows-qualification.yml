@@ -30,6 +30,25 @@ jobs:
           node --check public/app.js
       - name: Real Windows file operations and signed package tests
         run: cargo test --locked --manifest-path hybrid/core/Cargo.toml
+      - name: Compile real Windows executable fixtures and qualify signed update lifecycle
+        shell: pwsh
+        run: |
+          $env:ANIMYOU_TEST_VERSION = '1.0.0'
+          $env:ANIMYOU_FIXTURE_V1 = Join-Path $env:RUNNER_TEMP 'AY-RunV1.exe'
+          rustc --target x86_64-pc-windows-msvc hybrid/ci/fixtures/windows-version.rs -o $env:ANIMYOU_FIXTURE_V1
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture V1 build failed' }
+          $env:ANIMYOU_TEST_VERSION = '2.0.0'
+          $env:ANIMYOU_FIXTURE_V2 = Join-Path $env:RUNNER_TEMP 'AY-RunV2.exe'
+          rustc --target x86_64-pc-windows-msvc hybrid/ci/fixtures/windows-version.rs -o $env:ANIMYOU_FIXTURE_V2
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture V2 build failed' }
+          cargo test --locked --manifest-path hybrid/core/Cargo.toml signed_windows_executable_install_update_launch_rollback -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Windows update lifecycle failed' }
+          "ANIMYOU_FIXTURE_V1=$env:ANIMYOU_FIXTURE_V1" >> $env:GITHUB_ENV
+      - name: Real Windows shortcut and file association tests
+        shell: pwsh
+        env:
+          ANIMYOU_WINDOWS_QUALIFICATION: '1'
+        run: cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell -- --ignored --nocapture
       - name: Build actual native application and Windows installer (qualification only)
         working-directory: hybrid/native
         shell: pwsh

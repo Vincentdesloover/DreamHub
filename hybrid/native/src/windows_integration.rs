@@ -222,3 +222,9 @@ pub fn unregister(root: &Path, id: &str) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+pub fn verify_shortcut(root: &Path, id: &str) -> Result<bool, String> {
+    let _com = Com::init()?;
+    owned_link(&link_path(id)?, root, id)
+}

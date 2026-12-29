@@ -385,3 +385,63 @@ fn openssl_release_signer_interoperability() {
     );
     assert!(verify_index(&raw, &fs::read(sigfile).unwrap(), &pubkey, NOW, 1).is_ok());
 }
+
+// This test uses real Windows executables built on the Windows runner.
+// It is intentionally ignored in the ordinary suite and must be run explicitly.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires two compiled Windows fixture executables; Windows CI runs explicitly"]
+fn signed_windows_executable_install_update_launch_rollback() {
+    use std::{env, process::Command};
+    let root = tempdir().unwrap();
+    let scratch = tempdir().unwrap();
+    let profile = tempdir().unwrap();
+    let doc = save(
+        profile.path(),
+        "preserve.vector",
+        b"user document must survive",
+    );
+    let fixtures: Vec<_> = ["V1", "V2"]
+        .iter()
+        .map(|name| {
+            let path = env::var_os(format!("ANIMYOU_FIXTURE_{name}"))
+                .expect("Windows fixture path is required");
+            let binary = fs::read(path).unwrap();
+            assert_eq!(&binary[..2], b"MZ");
+            let offset = u32::from_le_bytes(binary[0x3c..0x40].try_into().unwrap()) as usize;
+            assert_eq!(&binary[offset..offset + 6], b"PE\0\0\x64\x86");
+            binary
+        })
+        .collect();
+    let (p1, a1) = fixture("0.0.3", &fixtures[0]);
+    let (p2, a2) = fixture("0.0.4", &fixtures[1]);
+    let i1 = verified(vec![p1.clone()], 1);
+    let i2 = verified(vec![p1.clone(), p2.clone()], 2);
+    let key = key().verifying_key().to_bytes();
+    let mut store = Store::open(root.path(), key).unwrap();
+    let launch = |store: &Store, expected: &str| {
+        let exe = store.executable("bitmap").unwrap();
+        let process = Command::new(exe)
+            .current_dir(profile.path())
+            .output()
+            .unwrap();
+        assert!(process.status.success());
+        assert_eq!(String::from_utf8_lossy(&process.stdout).trim(), expected);
+    };
+    store
+        .install(&i1, &p1, &save(scratch.path(), "1.zip", &a1))
+        .unwrap();
+    launch(&store, "1.0.0");
+    store
+        .install(&i2, &p2, &save(scratch.path(), "2.zip", &a2))
+        .unwrap();
+    launch(&store, "2.0.0");
+    drop(store);
+    let mut store = Store::open(root.path(), key).unwrap();
+    launch(&store, "2.0.0");
+    store.rollback("bitmap", "0.0.3", true).unwrap();
+    launch(&store, "1.0.0");
+    store.uninstall("bitmap", true).unwrap();
+    assert!(store.executable("bitmap").is_err());
+    assert_eq!(fs::read(doc).unwrap(), b"user document must survive");
+}
