@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const {createHash}=require('node:crypto');
 const catalog=JSON.parse(fs.readFileSync('public/catalog.json','utf8'));
 const worker=fs.readFileSync('worker.js','utf8').replace(/^import.*\n/,'').split('export default')[0];
 const {extract,discoveryCard,safeAppURL}=new Function('catalog',worker+'\nreturn {extract,discoveryCard,safeAppURL};')(catalog);
@@ -97,6 +98,29 @@ test('nouveaux outils et séparation des versions privées',()=>{
 
 test('Bitmap et Vector officiels conservent les identifiants historiques',()=>{
  for(const [id,name,alias] of [['photolab','Bitmap','PhotoLab'],['vectorlab','Vector','VectorLab']]){
-  const a=catalog.find(x=>x.id===id);assert.equal(a.name,name);assert.deepEqual(a.aliases,[alias]);assert.equal(a.url,'https://'+name.toLowerCase()+'.animyou.workers.dev/');assert.equal(a.githubRepo,'Vincentdesloover/'+name);assert.equal(a.version,'0.002');assert.ok(a.published&&a.pwa);assert.deepEqual(fs.readFileSync('public/icons/'+name+'.png'),fs.readFileSync('desktop/'+id+'.png'));
+  const a=catalog.find(x=>x.id===id);assert.equal(a.name,name);assert.deepEqual(a.aliases,[alias]);assert.equal(a.url,'https://'+name.toLowerCase()+'.animyou.workers.dev/');assert.equal(a.githubRepo,'Vincentdesloover/'+name);assert.equal(a.version,'0.002');assert.ok(a.published&&a.pwa);
+ }
+});
+
+test('icônes Bitmap et Vector : variantes officielles PWA 192 px et bureau 38 px',()=>{
+ // Les deux tailles sont volontairement différentes depuis c2145d2.
+ // Les empreintes identifient les variantes approuvées, pas seulement leur présence.
+ // Les PNG PWA sont les fichiers branding/icon-192.png des versions Bitmap/Vector V0.002 ;
+ // leurs miniatures de bureau ont été comparées après réduction bicubique (même dessin).
+ // Une future modification du logo doit actualiser les empreintes des deux variantes.
+ const pins=[
+  ['public/icons/Bitmap.png',192,'43d59f20c1841eda936987c1ebea9930dbf8a775fd357a38e07a2627da7588e9'],
+  ['desktop/photolab.png',38,'5024b16ab55233cb9d6eea36d543cfc54190a363228c9129e722bd321e20761a'],
+  ['public/icons/Vector.png',192,'c958b69ea625d140a5604d7994d8cbf496ce70077732ecfc8e7489da0c8ce096'],
+  ['desktop/vectorlab.png',38,'19cedb8e2e67de79624dd934147085f842bec300bf7cd3e7bc34f85379365dca'],
+ ];
+ for(const [path,size,digest] of pins){
+  const bytes=fs.readFileSync(path);
+  assert.deepEqual(bytes.subarray(0,8),Buffer.from('89504e470d0a1a0a','hex'),path+' : PNG invalide');
+  assert.equal(bytes.readUInt32BE(8),13,path+' : IHDR invalide');
+  assert.equal(bytes.toString('ascii',12,16),'IHDR',path+' : entête PNG invalide');
+  assert.equal(bytes.readUInt32BE(16),size,path+' : largeur');
+  assert.equal(bytes.readUInt32BE(20),size,path+' : hauteur');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),digest,path+' : variante officielle modifiée');
  }
 });
