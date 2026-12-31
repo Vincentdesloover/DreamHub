@@ -1,4 +1,4 @@
-param(
+﻿param(
  [Parameter(Mandatory=$true)][string]$OldSetup,
  [Parameter(Mandatory=$true)][string]$NewSetup,
  [Parameter(Mandatory=$true)][string]$NewSetupSHA,
@@ -224,11 +224,13 @@ function Install-App-Through-Ui([string]$name,[string]$app,[string]$expectedExe,
  $r[$app+'_installed_from_ui']=$true
  Check "actual $name Windows UI install, exact native PE and signed receipt"
 }
+# Windows PowerShell 5.1 can decode BOM-less UTF-8 as ANSI. Keep selectors ASCII in
+# source and construct the exact French Unicode labels; no match is relaxed.
 function Uninstall-App-Through-Ui([string]$name,[string]$app){
  Search $name
  Click-Control (Wait-Named "Options de $name" 'Button')
- Click-Control (Wait-Named 'Désinstaller')
- [void](Wait-Named "Désinstaller $name")
+ Click-Control (Wait-Named ('D'+[char]0x00e9+'sinstaller'))
+ [void](Wait-Named ("D"+[char]0x00e9+"sinstaller $name"))
  Click-Control (Wait-Named 'Confirmer' 'Button')
  Wait-Until { $null -eq (App-State $app) } "$app removed through actual UI confirmation" 120
  [void](Wait-Named 'Installer Windows' 'Button' 60)
@@ -271,7 +273,7 @@ try{
  Capture-Client 'offline-catalog'
  # Notice is below the grid; narrow actual search so it is physically visible.
  Search 'Bitmap';[void](Wait-Named '1 application')
- [void](Wait-Named 'Vérification des paquets Windows indisponible' '' 75 $true)
+ [void](Wait-Named ('V'+[char]0x00e9+'rification des paquets Windows indisponible') '' 75 $true)
  Capture-Client 'offline-bitmap'
  Search '';[void](Wait-Named '23 applications')
  $r.catalog_count=23;$r.offline_retained=$true
@@ -295,7 +297,7 @@ try{
  Start-Hub $false
  [void](Wait-Named '23 applications' '' 60)
  Search 'Bitmap';[void](Wait-Named '1 application')
- [void](Wait-Named 'Catalogue Windows signé vérifié' '' 120)
+ [void](Wait-Named ('Catalogue Windows sign'+[char]0x00e9+' v'+[char]0x00e9+'rifi'+[char]0x00e9) '' 120)
  [void](Wait-Named 'Retirer des favoris : Bitmap' 'Button')
  $r.favorite_preserved=$true
  $s=State
