@@ -100,12 +100,25 @@ function Handle {
  if(-not $script:hubProcess -or $script:hubProcess.HasExited){throw 'Actual Hub host exited'}
  $p=Get-Process -Id $script:hubProcess.Id -ErrorAction Stop
  $h=$p.MainWindowHandle
- if($h -eq [IntPtr]::Zero -or $p.MainWindowTitle -notlike $script:expectedTitle){return [IntPtr]::Zero}
+ # During WebView/NSIS startup the process can exist before a usable titled
+ # visible and responsive HWND. These are transient waits, not a bug verdict.
+ if($h -eq [IntPtr]::Zero -or $p.MainWindowTitle -notlike $script:expectedTitle -or -not $p.Path){return [IntPtr]::Zero}
  Need (([IO.Path]::GetFullPath($p.Path)).Equals([IO.Path]::GetFullPath($exe),[StringComparison]::OrdinalIgnoreCase)) 'Wrong native host executable path'
+ if(-not [HubUiNative]::IsWindow($h) -or -not [HubUiNative]::IsWindowVisible($h) -or -not $p.Responding){return [IntPtr]::Zero}
  [uint32]$owner=0
  [void][HubUiNative]::GetWindowThreadProcessId($h,[ref]$owner)
- Need ($owner -eq $p.Id -and [HubUiNative]::IsWindow($h) -and [HubUiNative]::IsWindowVisible($h)) 'Actual HWND owner or visibility invalid'
+ if($owner -eq 0){return [IntPtr]::Zero}
+ Need ($owner -eq $p.Id) 'Actual HWND owner mismatch'
  return $h
+}
+function Wait-ActualWindow([int]$seconds=90){
+ $deadline=[DateTime]::UtcNow.AddSeconds($seconds)
+ do{
+  $h=Handle
+  if($h -ne [IntPtr]::Zero){return $h}
+  Start-Sleep -Milliseconds 250
+ }while([DateTime]::UtcNow -lt $deadline)
+ throw 'Actual native Hub never exposed a visible responsive matching HWND within bounded startup wait'
 }
 function Root {
  $h=Handle;if($h -eq [IntPtr]::Zero){return $null}
@@ -140,16 +153,21 @@ function Wait-Named([string]$name,[string]$type='',[int]$seconds=45,[bool]$parti
  throw "UI Automation did not expose required visible control: $name"
 }
 function Front {
- $h=Handle;Need ($h -ne [IntPtr]::Zero) 'Native Hub window missing'
- if([HubUiNative]::GetForegroundWindow() -ne $h){
+ $h=Wait-ActualWindow 90
+ $deadline=[DateTime]::UtcNow.AddSeconds(8)
+ do{
+  $current=Handle
+  if($current -eq [IntPtr]::Zero){Start-Sleep -Milliseconds 250;continue}
+  $h=$current # same validated PID/path/title; no click from a stale handle
+  if([HubUiNative]::GetForegroundWindow() -eq $h){return $h}
   [void][HubUiNative]::ShowWindow($h,5)
   [void][HubUiNative]::SetForegroundWindow($h)
- }
- if([HubUiNative]::GetForegroundWindow() -ne $h){
-  $shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($script:hubProcess.Id)
- }
- Start-Sleep -Milliseconds 100
- Need ([HubUiNative]::GetForegroundWindow() -eq $h) 'Cannot safely focus the isolated native Hub window'
+  if([HubUiNative]::GetForegroundWindow() -ne $h){
+   $shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($script:hubProcess.Id)
+  }
+  Start-Sleep -Milliseconds 250
+ }while([DateTime]::UtcNow -lt $deadline)
+ Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Cannot safely focus the isolated native Hub window after bounded activation'
  return $h
 }
 # Focus/load and nativeCall deliberately disable and replace card DOM controls.
@@ -199,13 +217,16 @@ function Invoke-VerifiedElement([System.Windows.Automation.AutomationElement]$el
 function Search([string]$query){
  # Vector also matches AniToon description; the preserved VectorLab alias is unique.
  if($query -eq 'Vector'){$query='VectorLab'}
+ [void](Wait-ActualWindow 90)
+ [void](Wait-Named 'Rechercher une application' 'Edit' 60)
  $h=Front;$field=Wait-EnabledNamed 'Rechercher une application' 'Edit';$field.SetFocus()
+ Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Refusing search keyboard input outside exact native Hub'
  [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
- if($query){[System.Windows.Forms.SendKeys]::SendWait($query)}
+ if($query){Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Native Hub lost focus during search';[System.Windows.Forms.SendKeys]::SendWait($query)}
  Start-Sleep -Milliseconds 150
 }
 function Capture-Client([string]$name){
- $h=Handle;Need ($h -ne [IntPtr]::Zero) 'Native Hub HWND unavailable for screenshot'
+ $h=Wait-ActualWindow 30
  try{[void](Front)}catch{} # PrintWindow remains strictly scoped when foreground is unavailable.
  $rect=New-Object HubUiNative+Rect;$pt=New-Object HubUiNative+Point
  Need ([HubUiNative]::GetClientRect($h,[ref]$rect) -and [HubUiNative]::ClientToScreen($h,[ref]$pt)) 'Native client geometry unavailable'
@@ -240,10 +261,13 @@ function Select-RelaunchedHub([string]$version,[string]$peSHA){
  Wait-Until {
   $procs=@(Get-Process DreamHub -ErrorAction SilentlyContinue|Where-Object {try{([IO.Path]::GetFullPath($_.Path)).Equals([IO.Path]::GetFullPath($exe),[StringComparison]::OrdinalIgnoreCase)}catch{$false}})
   if($procs.Count -ne 1 -or $procs[0].MainWindowTitle -notlike $script:expectedTitle){return $false}
-  $script:hubProcess=$procs[0];return ((Handle) -ne [IntPtr]::Zero)
+  if($procs[0].HasExited){return $false}
+  $script:hubProcess=$procs[0]
+  try{return ((Handle) -ne [IntPtr]::Zero)}catch{if($script:hubProcess.HasExited){return $false};throw}
  } "unique actual relaunched Hub $version" 150
+ [void](Wait-ActualWindow 90)
  Need ((Sha $exe) -eq $peSHA) 'Relaunched installed binary differs'
- [void](Wait-Named '23 applications' '' 60)
+ [void](Wait-Named '23 applications' '' 90)
 }
 function Actual-Hub-Uninstall{
  $uninstaller=@(Get-ChildItem -LiteralPath $install -Filter 'uninstall*.exe')
@@ -275,7 +299,7 @@ try{
  Need ((Sha $pref) -eq $prefSha -and (Sha $prefWitness) -eq $prefWitnessSHA -and (Sha $doc) -eq $docSha) 'Production upgrade changed prefs or project'
  $r.prod_old_to_new_upgrade=$true;$r.prod_preferences_preserved=$true
  $script:expectedTitle='DreamHub*0.90.2*';Start-Hub $true
- [void](Wait-Named '23 applications' '' 60)
+ [void](Wait-ActualWindow 90);[void](Wait-Named '23 applications' '' 90)
  Capture-Client 'production-v0902-exact'
  $r.prod_catalogue_visible=$true
  Copy-Item -LiteralPath $exe -Destination (Join-Path $ReportDir 'DreamHub.exe')
@@ -307,7 +331,7 @@ try{
  Switch-Mode 'bad-signature';Run-Installer $QACurrentSetup $install
  Need ((Sha $exe) -eq $cur.exe_sha256) 'QA installed initial PE differs'
  Start-Hub $false
- [void](Wait-Named '23 applications' '' 60)
+ [void](Wait-ActualWindow 90);[void](Wait-Named '23 applications' '' 90)
  [void](Wait-Named ('Mise '+[char]0x00e0+' jour de DreamHub indisponible') '' 90 $true)
  Need ($null -eq (Find-Named ('Mettre '+[char]0x00e0+' jour '+[char]0x00b7+' V0.90.3') 'Button')) 'Tampered sidecar exposed a top update action'
  $r.bad_signature_refused=$true
@@ -328,6 +352,7 @@ try{
  $bitmapSHA=Sha $bitmapExe;$receiptSHA=Sha $receipt
  Need ($bitmapSHA -eq '3712eaf7b5c96b5e6e1e133a9ab28443d2c9409acd9273a6b891ead653bf2ae9') 'Wrong actual Bitmap witness PE'
  Start-Hub $false
+ [void](Wait-ActualWindow 90);[void](Wait-Named '23 applications' '' 90)
  Search 'Bitmap';[void](Wait-Named '1 application');[void](Wait-EnabledNamed 'Ouvrir Windows' 'Button' 90 'Bitmap')
  Click-Control 'Ajouter aux favoris : Bitmap' 'Button' 'Bitmap'
  [void](Wait-Named 'Retirer des favoris : Bitmap' 'Button')
@@ -362,7 +387,7 @@ try{
  Need ((Sha $bitmapExe) -eq $bitmapSHA -and (Sha $receipt) -eq $receiptSHA -and (Sha $pref) -eq $qaPrefSHA -and (Sha $prefWitness) -eq $qaPrefWitnessSHA -and (Sha $autoPath) -eq $autoSHA -and (Sha $doc) -eq $docSha) 'Rollback altered managed app/preferences/documents'
  $rollbackResultSHA=Sha $last
  Search '';Stop-Hub;Start-Hub $false
- [void](Wait-Named '23 applications' '' 60)
+ [void](Wait-ActualWindow 90);[void](Wait-Named '23 applications' '' 90)
  [void](Wait-EnabledNamed ('Mettre '+[char]0x00e0+' jour '+[char]0x00b7+' V0.90.3') 'Button' 90)
  Start-Sleep -Seconds 5
  Need (-not $script:hubProcess.HasExited -and (Sha $exe) -eq $cur.exe_sha256 -and (Sha $last) -eq $rollbackResultSHA -and (State).sequence -eq 101) 'Failed identical version automatically retried'
@@ -370,6 +395,7 @@ try{
  Check 'real opt-in auto startup, exact future PE installed, missing QA ACK caused actual rollback/relaunch; no repeated auto attempt; witnesses preserved'
  # Remove only the synthetic ACK failure sentinel and advance the signed sequence.
  Stop-Hub;Remove-Item -LiteralPath $sentinel -Force;Switch-Mode 'success';Start-Hub $false
+ [void](Wait-ActualWindow 90);[void](Wait-Named '23 applications' '' 90)
  $label='Mettre '+[char]0x00e0+' jour '+[char]0x00b7+' V0.90.3'
  [void](Wait-EnabledNamed $label 'Button' 90)
  Capture-Client 'qa-manual-top-update'
@@ -405,6 +431,7 @@ try{
  $r.status='passed';Save-Report
 }catch{
  $r.error=$_.Exception.Message;Save-Report
+ try{if($script:hubProcess){$diag=Get-Process -Id $script:hubProcess.Id -ErrorAction SilentlyContinue;$r.failure_process=[ordered]@{pid=$script:hubProcess.Id;has_exited=$script:hubProcess.HasExited;window_handle_present=($null -ne $diag -and $diag.MainWindowHandle -ne [IntPtr]::Zero);title_matches=($null -ne $diag -and $diag.MainWindowTitle -like $script:expectedTitle);responding=($null -ne $diag -and $diag.Responding)}}}catch{}
  try{
   if($script:hubProcess -and -not $script:hubProcess.HasExited){
    $root=Root;if($root){$labels=@();foreach($element in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){if($labels.Count -ge 80){break};try{$cur=$element.Current;if(-not $cur.IsOffscreen -and $cur.Name){$label=[string]$cur.Name;$labels+= [ordered]@{name=$label.Substring(0,[Math]::Min(100,$label.Length));type=$cur.ControlType.ProgrammaticName;enabled=$cur.IsEnabled}}}catch{}};$r.failure_accessible_controls=$labels}
