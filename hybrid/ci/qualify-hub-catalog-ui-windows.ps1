@@ -159,6 +159,8 @@ function Click-Control([System.Windows.Automation.AutomationElement]$element){
  [void][HubUiNative]::SetCursorPos($x,$y);[HubUiNative]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[HubUiNative]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
 }
 function Search([string]$query){
+ # Vector also matches AniToon description; the preserved VectorLab alias is unique.
+ if($query -eq 'Vector'){$query='VectorLab'}
  $field=Wait-Named 'Rechercher une application' 'Edit'
  $h=Front;$field.SetFocus()
  [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
@@ -166,7 +168,8 @@ function Search([string]$query){
  Start-Sleep -Milliseconds 150
 }
 function Capture-Client([string]$name){
- $h=Front
+ $h=Handle;Need ($h -ne [IntPtr]::Zero) 'Native Hub HWND unavailable for screenshot'
+ try{[void](Front)}catch{} # PrintWindow remains strictly scoped when foreground is unavailable.
  $rect=New-Object HubUiNative+Rect;$pt=New-Object HubUiNative+Point
  Need ([HubUiNative]::GetClientRect($h,[ref]$rect) -and [HubUiNative]::ClientToScreen($h,[ref]$pt)) 'Native client geometry unavailable'
  $w=$rect.Right-$rect.Left;$height=$rect.Bottom-$rect.Top
@@ -326,6 +329,17 @@ try{
  $r.status='passed';Save-Report
 }catch{
  $r.error=$_.Exception.Message;Save-Report
+ # On failure preserve only this disposable QA window's bounded accessible labels,
+ # and a best-effort client capture. Never overwrite the original exception.
+ try{
+   $root=Root
+   if($root){$nodes=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition);$labels=@()
+    foreach($element in $nodes){if($labels.Count -ge 80){break};try{$cur=$element.Current;if(-not $cur.IsOffscreen -and $cur.Name){$label=[string]$cur.Name;$labels+= [ordered]@{name=$label.Substring(0,[Math]::Min(100,$label.Length));type=$cur.ControlType.ProgrammaticName}}}catch{}}
+    $r.failure_accessible_controls=$labels
+   }
+ }catch{$r.failure_uia_error_type=$_.Exception.GetType().Name}
+ try{if((Handle) -ne [IntPtr]::Zero){Capture-Client 'failure'}}catch{$r.failure_capture_error_type=$_.Exception.GetType().Name}
+ Save-Report
  throw
 }finally{
  if($script:hubProcess -and -not $script:hubProcess.HasExited){
