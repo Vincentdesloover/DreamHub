@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dreamweb",
+    "name": "DreamWeb",
+    "initials": "DW",
+    "color": "#75a6ea",
+    "category": "Web & SEO",
+    "description": "Création, édition et gestion de sites web.",
+    "version": "0.110",
+    "url": "https://dreamweb.animyou.workers.dev/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Web & SEO"
+    ],
+    "knownOrigin": "Version web V0.110 vérifiée · accès administrateur authentifié",
+    "published": true,
+    "pwa": false
+  },
+  {
+    "id": "dwcdb",
+    "name": "DWCDB",
+    "initials": "DW",
+    "color": "#75a6ea",
+    "category": "Utilitaires",
+    "description": "Gestion des ateliers et réservations DreamWorkshops.",
+    "version": "",
+    "url": "https://app.dreamworkshops.lu/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Utilitaires"
+    ],
+    "knownOrigin": "Adresse web officielle vérifiée · version non renseignée",
+    "published": true,
+    "pwa": true
+  },
+  {
+    "id": "animyougestion",
+    "name": "Animyou Gestion",
+    "initials": "AG",
+    "color": "#75a6ea",
+    "category": "Utilitaires",
+    "description": "Gestion administrative Animyou.",
+    "version": "",
+    "url": "https://animyou-gestion.animyou.workers.dev/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Utilitaires"
+    ],
+    "knownOrigin": "Adresse web officielle vérifiée · version non renseignée",
+    "published": true,
+    "pwa": false
+  }
+]
