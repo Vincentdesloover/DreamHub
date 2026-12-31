@@ -11,7 +11,7 @@ use windows::{
             CoTaskMemFree, CoUninitialize, IPersistFile,
         },
         UI::Shell::{
-            FOLDERID_Programs, IShellLinkW, KF_FLAG_DEFAULT, SHCNE_ASSOCCHANGED, SHCNF_IDLIST,
+            FOLDERID_Programs, IShellLinkW, KF_FLAG_DEFAULT, SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SLGP_RAWPATH,
             SHChangeNotify, SHGetKnownFolderPath, ShellLink,
         },
     },
@@ -78,15 +78,97 @@ fn start_menu() -> Result<PathBuf, String> {
 fn link_path(id: &str) -> Result<PathBuf, String> {
     Ok(start_menu()?.join(format!("{}.lnk", title(id)?)))
 }
-fn is_within_store(path: &Path, root: &Path) -> bool {
-    let r = root.to_string_lossy().to_ascii_lowercase();
-    let p = path.to_string_lossy().to_ascii_lowercase();
-    p.starts_with(&(r.trim_end_matches('\\').to_string() + "\\versions\\"))
+/// Compare Windows local drive path components, not a string prefix. Windows ShellLink can
+/// return a long/short or verbatim drive path rather than the spelling passed to SetPath.
+/// Refuse UNC, relative, traversal, ADS, or ambiguous dot/space components.
+fn drive_parts(path: &Path) -> Option<(u8, Vec<String>)> {
+    use std::path::{Component, Prefix};
+    let mut parts = path.components();
+    let drive = match parts.next()? {
+        Component::Prefix(prefix) => match prefix.kind() {
+            Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => letter.to_ascii_uppercase(),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    if parts.next()? != Component::RootDir { return None; }
+    let mut tail = Vec::new();
+    for component in parts {
+        let Component::Normal(value) = component else { return None };
+        let value = value.to_str()?;
+        if value.is_empty() || value.ends_with(' ') || value.ends_with('.') || value.contains(':') {
+            return None;
+        }
+        tail.push(value.to_string());
+    }
+    Some((drive, tail))
+}
+fn under_alias(path: &Path, root: &Path, id: &str) -> bool {
+    let Some((drive, path)) = drive_parts(path) else { return false };
+    let Some((root_drive, root)) = drive_parts(root) else { return false };
+    if drive != root_drive || path.len() < root.len().saturating_add(4) ||
+        !root.iter().zip(&path).all(|(a, b)| a.eq_ignore_ascii_case(b)) {
+        return false;
+    }
+    let relative = &path[root.len()..];
+    relative[0].eq_ignore_ascii_case("versions")
+        && relative[1].eq_ignore_ascii_case(id)
+        && relative.last().is_some_and(|name| name.to_ascii_lowercase().ends_with(".exe"))
+}
+/// Derive aliases ONLY for the already chosen store root, never resolve an untrusted
+/// shortcut target. This keeps checks valid after the installed target has been removed.
+fn root_aliases(root: &Path) -> Vec<PathBuf> {
+    use windows::Win32::Storage::FileSystem::{GetLongPathNameW, GetShortPathNameW};
+    let mut aliases = vec![root.to_path_buf()];
+    if drive_parts(root).is_none() { return aliases; }
+    if let Ok(path) = fs::canonicalize(root) {
+        aliases.push(path);
+    }
+    for path in aliases.clone() {
+        let input = wide(path.as_os_str());
+        for long in [true, false] {
+            let mut out = vec![0u16; 32768];
+            let n = unsafe {
+                if long {
+                    GetLongPathNameW(PCWSTR(input.as_ptr()), Some(&mut out))
+                } else {
+                    GetShortPathNameW(PCWSTR(input.as_ptr()), Some(&mut out))
+                }
+            } as usize;
+            if n > 0 && n < out.len() {
+                if let Ok(spelling) = String::from_utf16(&out[..n]) {
+                    aliases.push(PathBuf::from(spelling));
+                }
+            }
+        }
+    }
+    aliases
+}
+fn is_within_store(path: &Path, root: &Path, id: &str) -> bool {
+    if under_alias(path, root, id) { return true; }
+    root_aliases(root).iter().any(|alias| under_alias(path, alias, id))
+}
+fn shell_target(link: &IShellLinkW, flags: u32) -> Result<Option<PathBuf>, String> {
+    let mut target = [0u16; 32768];
+    unsafe { link.GetPath(&mut target, std::ptr::null_mut(), flags).map_err(e)?; }
+    let end = target.iter().position(|&x| x == 0).unwrap_or(target.len());
+    // GetPath may return S_FALSE (successful HRESULT) and an empty buffer.
+    if end == 0 { return Ok(None); }
+    Ok(Some(PathBuf::from(String::from_utf16(&target[..end]).map_err(e)?)))
+}
+#[cfg(test)]
+pub fn verify_managed_path_syntax(path: &Path, root: &Path, id: &str) -> bool {
+    under_alias(path, root, id)
 }
 fn owned_link(path: &Path, root: &Path, id: &str) -> Result<bool, String> {
-    if !path.exists() {
-        return Ok(false);
-    };
+    // Never open a registry/shell-controlled reparse point or a foreign non-file.
+    use std::os::windows::fs::MetadataExt;
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() && meta.file_attributes() & 0x400 == 0 => {},
+        Ok(_) => return Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(e(error)),
+    }
     let file = wide(path.as_os_str());
     unsafe {
         let link: IShellLinkW =
@@ -103,13 +185,33 @@ fn owned_link(path: &Path, root: &Path, id: &str) -> Result<bool, String> {
         let description = String::from_utf16_lossy(
             &desc[..desc.iter().position(|&x| x == 0).unwrap_or(desc.len())],
         );
-        let mut target = [0u16; 32768];
-        link.GetPath(&mut target, std::ptr::null_mut(), 0)
-            .map_err(e)?;
-        let target = PathBuf::from(String::from_utf16_lossy(
-            &target[..target.iter().position(|&x| x == 0).unwrap_or(target.len())],
-        ));
-        Ok(description == tag(id) && is_within_store(&target, root))
+        // GetPath(0) can normalize the spelling or yield no existing target after
+        // uninstall. Also inspect the stored raw target without Resolve (which can
+        // search/mutate a shortcut). Never expand an environment string ourselves.
+        let resolved = shell_target(&link, 0);
+        let matches = |result: &Result<Option<PathBuf>, String>| {
+            result.as_ref().ok().and_then(|path| path.as_ref())
+                .is_some_and(|target| is_within_store(target, root, id))
+        };
+        #[cfg(test)]
+        if std::env::var("ANIMYOU_WINDOWS_QUALIFICATION").as_deref() == Ok("1") {
+            eprintln!("shortcut qualification: expected tag={:?}, description={:?}, resolved={:?}, store={:?}, aliases={:?}",
+                tag(id), description, resolved, root, root_aliases(root));
+        }
+        if description == tag(id) && matches(&resolved) { return Ok(true); }
+        let raw = shell_target(&link, SLGP_RAWPATH.0 as u32);
+        let owned = description == tag(id) && matches(&raw);
+        #[cfg(test)]
+        if std::env::var("ANIMYOU_WINDOWS_QUALIFICATION").as_deref() == Ok("1") {
+            // The qualification runner uses only an isolated synthetic root and link.
+            // Production builds must not print paths or descriptions to logs.
+            eprintln!("shortcut raw-target qualification: owned={}, expected tag={:?}, description={:?}, resolved={:?}, raw={:?}, root aliases={:?}",
+                owned, tag(id), description, resolved, raw, root_aliases(root));
+        }
+        if resolved.is_err() && raw.is_err() {
+            return Err("La cible du raccourci ne peut pas être vérifiée ; raccourci conservé".into());
+        }
+        Ok(owned)
     }
 }
 fn create_shortcut(root: &Path, id: &str, exe: &Path, working: &Path) -> Result<(), String> {
@@ -117,8 +219,13 @@ fn create_shortcut(root: &Path, id: &str, exe: &Path, working: &Path) -> Result<
     let path = link_path(id)?;
     let dir = path.parent().ok_or("Dossier raccourcis invalide")?;
     fs::create_dir_all(dir).map_err(e)?;
-    if path.exists() && !owned_link(&path, root, id)? {
-        return Err("Un raccourci existant non géré a été conservé".into());
+    match fs::symlink_metadata(&path) {
+        Ok(_) if !owned_link(&path, root, id)? => {
+            return Err("Un raccourci existant non géré a été conservé".into());
+        },
+        Ok(_) => {},
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+        Err(error) => return Err(e(error)),
     }
     let pathw = wide(path.as_os_str());
     let target = wide(exe.as_os_str());
@@ -183,7 +290,7 @@ fn registry(root: &Path, id: &str, exe: &Path) -> Result<(), String> {
     Ok(())
 }
 pub fn register(root: &Path, id: &str, exe: &Path, working: &Path) -> Result<(), String> {
-    if !is_within_store(exe, root) {
+    if !is_within_store(exe, root, id) {
         return Err("Exécutable hors installation vérifiée".into());
     }
     create_shortcut(root, id, exe, working)?;

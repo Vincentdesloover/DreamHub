@@ -6,12 +6,28 @@ mod windows_integration;
 #[test]
 #[ignore = "explicitly run only on a disposable Windows qualification runner"]
 fn real_shortcut_and_openwith_lifecycle() {
-    use std::{env, fs, path::PathBuf};
+    use std::{env, fs, path::{Path, PathBuf}};
     use winreg::{RegKey, enums::HKEY_CURRENT_USER};
     assert_eq!(
         env::var("ANIMYOU_WINDOWS_QUALIFICATION").as_deref(),
         Ok("1")
     );
+    // Lexical tests are run in the same genuine Windows runner so std::path
+    // uses Windows drive semantics. The confirmed failure was the actual shell
+    // round-trip, not this parser; these guard potential alias/traversal changes.
+    let sample_root = Path::new(r"c:/AY Test/Store");
+    assert!(windows_integration::verify_managed_path_syntax(Path::new(r"\\?\C:\AY Test\Store\versions\BITMAP\0.0.3-0123456789abcdef\Bitmap.exe"), sample_root, "bitmap"));
+    for foreign in [
+        r"C:\AY Test\StoreElse\versions\bitmap\0.0.3\Bitmap.exe",
+        r"C:\AY Test\Store\versions-other\bitmap\0.0.3\Bitmap.exe",
+        r"C:\AY Test\Store\versions\vector\0.0.3\Vector.exe",
+        r"C:\AY Test\Store\versions\bitmap\0.0.3\..\..\..\Other.exe",
+        r"C:\AY Test\Store\versions\bitmap\0.0.3\Bitmap.exe:stream",
+        r"\\server\AY Test\Store\versions\bitmap\0.0.3\Bitmap.exe",
+        r"C:AY Test\Store\versions\bitmap\0.0.3\Bitmap.exe",
+    ] {
+        assert!(!windows_integration::verify_managed_path_syntax(Path::new(foreign), sample_root, "bitmap"), "unexpected ownership: {foreign}");
+    }
     let root = tempfile::tempdir().unwrap();
     let exe = root
         .path()
@@ -53,6 +69,20 @@ fn real_shortcut_and_openwith_lifecycle() {
                 .is_err()
         );
         assert!(exe.exists());
+
+        // The app may remove the installed executable before unregistering the shell
+        // integration. A valid stale .lnk must still be identifiable by its stored
+        // raw target, while the actual moved synthetic witness is untouched.
+        windows_integration::register(root.path(), "bitmap", &exe, root.path()).unwrap();
+        let kept = root.path().join("preserved-fixture.exe");
+        fs::rename(&exe, &kept).unwrap();
+        assert!(windows_integration::verify_shortcut(root.path(), "bitmap").unwrap(),
+            "a stale owned shortcut must still be recognized after removing its target");
+        windows_integration::unregister(root.path(), "bitmap").unwrap();
+        assert!(!windows_integration::verify_shortcut(root.path(), "bitmap").unwrap());
+        assert!(hkcu.open_subkey(path).is_err());
+        assert!(kept.is_file(), "unregister must not delete the moved witness");
+
     });
     let _ = windows_integration::unregister(root.path(), "bitmap");
     result.unwrap();
