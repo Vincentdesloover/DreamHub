@@ -28,6 +28,8 @@ public static class HubUiNative {
  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int cmd);
  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd,IntPtr dc,uint flags);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point p);
+ [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h,uint flags);
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint dx,uint dy,uint data,UIntPtr extra);
 }
 '@
@@ -199,11 +201,16 @@ function Click-Control([string]$name,[string]$type='',[string]$card='',[int]$sec
  $element=Wait-EnabledNamed $name $type $seconds $card $dialog
  Invoke-VerifiedElement $element $h
 }
-function Invoke-VerifiedElement([System.Windows.Automation.AutomationElement]$element,[IntPtr]$h){
+function Click-PhysicalControl([string]$name,[string]$type='',[string]$card='',[int]$seconds=90,[string]$dialog=''){
+ $h=Front
+ $element=Wait-EnabledNamed $name $type $seconds $card $dialog
+ Invoke-VerifiedElement $element $h $true
+}
+function Invoke-VerifiedElement([System.Windows.Automation.AutomationElement]$element,[IntPtr]$h,[bool]$physical=$false){
  Need ($element.Current.IsEnabled -and -not $element.Current.IsOffscreen) 'Actual UI control became disabled or not visible before action'
  Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Actual Hub lost focus before action'
  $p=$null
- if($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){
+ if(-not $physical -and $element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){
   ([System.Windows.Automation.InvokePattern]$p).Invoke();return
  }
  # Physical click only on a visible accessible control inside verified foreground client.
@@ -212,7 +219,19 @@ function Invoke-VerifiedElement([System.Windows.Automation.AutomationElement]$el
  Need ([HubUiNative]::GetClientRect($h,[ref]$rect) -and [HubUiNative]::ClientToScreen($h,[ref]$point)) 'Cannot determine actual client rectangle'
  $x=[int]($b.Left+$b.Width/2);$y=[int]($b.Top+$b.Height/2)
  Need ($x -ge $point.X -and $x -lt ($point.X+$rect.Right) -and $y -ge $point.Y -and $y -lt ($point.Y+$rect.Bottom) -and [HubUiNative]::GetForegroundWindow() -eq $h) 'Refusing click outside actual native Hub client'
- [void][HubUiNative]::SetCursorPos($x,$y);[HubUiNative]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[HubUiNative]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+ $hit=New-Object HubUiNative+Point;$hit.X=$x;$hit.Y=$y
+ $under=[HubUiNative]::WindowFromPoint($hit)
+ Need ($under -ne [IntPtr]::Zero -and [HubUiNative]::GetAncestor($under,2) -eq $h -and (Handle) -eq $h) 'Refusing physical input when exact Hub is not under pointer'
+ # Recheck the live element bounds after pointer movement; no retries of actions.
+ Need ([HubUiNative]::SetCursorPos($x,$y)) 'Cannot move pointer to exact accessible control'
+ $fresh=$element.Current
+ $box=$fresh.BoundingRectangle
+ Need ($fresh.IsEnabled -and -not $fresh.IsOffscreen -and $box.Contains([System.Windows.Point]::new($x,$y)) -and [HubUiNative]::GetForegroundWindow() -eq $h -and [HubUiNative]::GetAncestor([HubUiNative]::WindowFromPoint($hit),2) -eq $h) 'Refusing physical click on stale/covered control'
+ [HubUiNative]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+ [HubUiNative]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+ # A confirm may legitimately close the host immediately. Never issue more input.
+ if(-not $script:hubProcess.HasExited){$after=Handle;if($after -ne [IntPtr]::Zero){Need ($after -eq $h) 'Unexpected native HWND change after single physical click'}}
+
 }
 function Search([string]$query){
  # Vector also matches AniToon description; the preserved VectorLab alias is unique.
@@ -363,9 +382,38 @@ try{
  $toggle=$null;Need ($option.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern,[ref]$toggle)) 'Actual self-update opt-in TogglePattern absent'
  Need (([System.Windows.Automation.TogglePattern]$toggle).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) 'Self-update must be opt-in'
  ([System.Windows.Automation.TogglePattern]$toggle).Toggle()
- Click-Control 'Enregistrer' 'Button'
+ $optionName=('Mettre '+[char]0x00e0+' jour DreamHub automatiquement au d'+[char]0x00e9+'marrage')
+ Wait-Until {$newOption=Find-Named $optionName 'CheckBox';$tp=$null;($null -ne $newOption) -and $newOption.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern,[ref]$tp) -and (([System.Windows.Automation.TogglePattern]$tp).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On)} 'actual opt-in checked in WebView2' 12
  $autoPath=Join-Path $prefDir 'hub-auto-update.json'
- Wait-Until { (Test-Path $autoPath) -and ((Get-Content -LiteralPath $autoPath -Raw|ConvertFrom-Json).enabled -eq $true) } 'actual separate auto opt-in persisted' 45
+ $settingsTitle=('Param'+[char]0x00e8+'tres Windows')
+ $r.opt_in_diagnostics=[ordered]@{check_state_on=$true;file_existed_before=(Test-Path -LiteralPath $autoPath);save_click='single_physical_verified_hwnd';dialog_closed=$false;file_exists_after=$false;file_valid_enabled=$false}
+ Need (-not $r.opt_in_diagnostics.file_existed_before) 'Unexpected pre-existing auto opt-in file'
+ Click-PhysicalControl 'Enregistrer' 'Button' '' 45 $settingsTitle
+ try{
+  Wait-Until {
+   $r.opt_in_diagnostics.dialog_closed=($null -eq (Find-Named $settingsTitle 'Text'))
+   $r.opt_in_diagnostics.file_exists_after=(Test-Path -LiteralPath $autoPath)
+   if($r.opt_in_diagnostics.file_exists_after){try{$value=Get-Content -LiteralPath $autoPath -Raw|ConvertFrom-Json;$r.opt_in_diagnostics.file_valid_enabled=($value.enabled -is [bool] -and $value.enabled -and @($value.PSObject.Properties).Count -eq 1)}catch{$r.opt_in_diagnostics.file_valid_enabled=$false}}
+   return ($r.opt_in_diagnostics.dialog_closed -and $r.opt_in_diagnostics.file_valid_enabled)
+  } 'actual physical save closed settings and separate opt-in persisted' 45
+ }catch{
+  $original=$_
+  # Preserve failed modal screenshot first, then cancel without modifying settings.
+  try{
+   Capture-Client 'failure-opt-in-settings'
+   if(-not $r.opt_in_diagnostics.dialog_closed){
+    $h=Front;Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Refuse diagnostic keystroke outside exact Hub'
+    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    Start-Sleep -Milliseconds 500
+   }
+   $messages=@();$root=Root
+   if($root){foreach($n in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){if($messages.Count -ge 35){break};try{$c=$n.Current;if($c.ControlType.ProgrammaticName -eq 'ControlType.Text' -and $c.Name -and ($c.Name -match '(Windows|indisponible|invalide|Erreur|permission|denied|configuration|dossier|li.e|operation|Op.ration)')){$msg=[string]$c.Name;$messages+=$msg.Substring(0,[Math]::Min(250,$msg.Length))}}catch{}}}
+   $r.opt_in_diagnostics.notice_candidates=$messages
+   Capture-Client 'failure-opt-in-notice'
+  }catch{$r.opt_in_diagnostics.read_only_diagnostic_error_type=$_.Exception.GetType().Name}
+  Save-Report
+  throw $original
+ }
  Need ((Sha $pref) -eq $qaPrefSHA) 'Opt-in overwrote original native prefs schema'
  $autoSHA=Sha $autoPath
  Stop-Hub
@@ -399,11 +447,11 @@ try{
  $label='Mettre '+[char]0x00e0+' jour '+[char]0x00b7+' V0.90.3'
  [void](Wait-EnabledNamed $label 'Button' 90)
  Capture-Client 'qa-manual-top-update'
- Click-Control $label 'Button'
+ Click-PhysicalControl $label 'Button'
  $dialog=('Mettre '+[char]0x00e0+' jour vers V0.90.3 de DreamHub')
  [void](Wait-Named $dialog)
  Capture-Client 'qa-manual-confirm'
- Click-Control 'Confirmer' 'Button' '' 60 $dialog
+ Click-PhysicalControl 'Confirmer' 'Button' '' 60 $dialog
  $r.actual_manual_top_update=$true
  Wait-Until {try{($v=Get-Content -LiteralPath $last -Raw|ConvertFrom-Json).status -eq 'installed' -and $v.target -eq '0.90.3'}catch{$false}} 'actual manual signed self-update completion' 240
  $success=Get-Content -LiteralPath $last -Raw|ConvertFrom-Json
