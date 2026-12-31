@@ -31,5 +31,12 @@ for pattern,replacement in [
  (r'<script defer src="app\.js\?v=\d+"></script>',f'<script defer src="native-catalog.js?v={version}"></script><script defer src="app.js?v={version}"></script>'),
 ]:
  html,n=re.subn(pattern,replacement,html);assert n==1,pattern
+# Native-only update affordance: PWA public markup is unchanged.
+html,n=re.subn(r'(<button id="settingsBtn"[^>]*></button>)',r'<button id="hubUpdateTop" class="primary hub-update-top" hidden>Mettre à jour</button>\1',html);assert n==1
+html,n=re.subn(r'(</header>)',r'\1<div id="hubUpdateBar" class="hub-update-bar"><span id="hubUpdateStatus" role="status" aria-live="polite" hidden></span><progress id="hubUpdateProgress" aria-label="Progression de la mise à jour DreamHub" hidden></progress></div>',html);assert n==1
+html,n=re.subn(r'(<section id="hubVersions" hidden><h3>DreamHub Windows</h3>)',r'\1<label class="hub-update-optin"><input id="nativeHubAuto" type="checkbox"> Mettre à jour DreamHub automatiquement au démarrage</label>',html);assert n==1
 (dst/'index.html').write_text(html,encoding='utf-8')
+css=(dst/'style.css').read_text(encoding='utf-8')
+css+='\n/* Native-only DreamHub signed update controls. */\n.hub-update-top{background:#315CA8;border:1px solid #4874C1;color:#fff;white-space:nowrap;min-height:28px;padding:4px 10px}.hub-update-top:hover:not(:disabled){background:#3E6DB8}.hub-update-top[hidden],.hub-update-bar [hidden]{display:none!important}.hub-update-bar{display:flex;align-items:center;gap:8px;padding:0 12px;color:#A5ADB8;background:#25272B;font-size:12px}.hub-update-bar:has(#hubUpdateStatus:not([hidden])){min-height:22px}.hub-update-bar progress{width:min(30vw,300px);height:10px;accent-color:#75A6EA}.hub-update-optin{display:flex;align-items:center;gap:6px;margin:6px 0 10px}\n'
+(dst/'style.css').write_text(css,encoding='utf-8')
 print(f'Native assets synchronized; embedded catalogue {len(base)} original + {len(extra)} verified web links, version {version}.')

@@ -1,8 +1,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #[cfg(windows)]
 mod windows_integration;
+#[cfg(windows)]
+mod self_update;
 use animyou_distribution_core::{
-    Store, VerifiedIndex, assemble_package, is_hub_installer, verify_index,
+    Store, VerifiedIndex, VerifiedHubIntegrity, assemble_package, is_hub_installer, verify_index, verify_hub_integrity, hub_transition,
 };
 const HUB_VERSION: &str = env!("CARGO_PKG_VERSION");
 use serde::{Deserialize, Serialize};
@@ -79,6 +81,9 @@ struct Runtime {
     store: Option<Store>,
     prefs: Option<Preferences>,
     index: Option<VerifiedIndex>,
+    hub_integrity: Option<VerifiedHubIntegrity>,
+    hub_auto_update: bool,
+    hub_update_message: String,
     message: String,
     children: BTreeMap<String, std::process::Child>,
     busy: bool,
@@ -110,6 +115,10 @@ struct Status {
     standalone: BTreeMap<String, String>,
     hub_version: String,
     hub_updates: Vec<AvailableSummary>,
+    hub_auto_update: bool,
+    hub_update_message: String,
+    hub_failed_version: Option<String>,
+    hub_relaunch_pending: bool,
     store: Option<String>,
     channel: String,
     auto_update: bool,
@@ -160,7 +169,7 @@ fn status_of(r: &Runtime) -> Status {
     {
         for p in idx.packages().iter().filter(|x| x.channel == c) {
             if p.app == "dreamhub" {
-                if is_hub_installer(p) && p.version != HUB_VERSION {
+                if is_hub_installer(p) && p.version != HUB_VERSION && r.hub_integrity.as_ref().is_some_and(|proof|hub_transition(idx,proof,c,HUB_VERSION,&p.version,semver::Version::parse(&p.version).ok()<semver::Version::parse(HUB_VERSION).ok(),now().unwrap_or(u64::MAX)).is_ok()) {
                     hub_updates.push(AvailableSummary {
                         version: p.version.clone(),
                         display_version: p.display_version.clone(),
@@ -203,6 +212,12 @@ fn status_of(r: &Runtime) -> Status {
     #[cfg(not(windows))]
     let standalone = BTreeMap::new();
     hub_updates.sort_by_key(|p| std::cmp::Reverse(semver::Version::parse(&p.version).ok()));
+    #[cfg(windows)]
+    let last=self_update::last_result();
+    #[cfg(not(windows))]
+    let last:Option<HubLastResult>=None;
+    let failed=last.as_ref().filter(|x|matches!(x.status.as_str(),"failed"|"rolled_back"|"rollback_pending")).map(|x|x.target.clone());
+    let result_message=last.as_ref().map(|x|x.message.as_str()).unwrap_or("");
     Status {
         installed,
         available,
@@ -210,6 +225,10 @@ fn status_of(r: &Runtime) -> Status {
         standalone,
         hub_version: HUB_VERSION.into(),
         hub_updates,
+        hub_auto_update:r.hub_auto_update,
+        hub_update_message: [r.hub_update_message.as_str(),result_message].into_iter().filter(|x|!x.is_empty()).collect::<Vec<_>>().join(" · "),
+        hub_failed_version:failed,
+        hub_relaunch_pending:std::env::var_os("ANIMYOU_SELF_UPDATE_JOB").is_some(),
         store: r
             .prefs
             .as_ref()
@@ -220,6 +239,38 @@ fn status_of(r: &Runtime) -> Status {
         busy: r.busy,
         release_key: PUBLIC_KEY.is_some(),
     }
+}
+#[cfg(not(windows))]
+struct HubLastResult {status:String,target:String,message:String}
+#[derive(Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HubAutoPreference {enabled:bool}
+fn hub_pref_path(config:&Path)->Result<PathBuf,String>{Ok(config.parent().ok_or("Configuration absente")?.join("hub-auto-update.json"))}
+fn hub_pref_read(config:&Path)->bool {
+    hub_pref_path(config).ok().and_then(|p| {
+        #[cfg(windows)] {self_update::validate_profile_parent(p.parent()?).ok()?;}
+        let m=fs::symlink_metadata(&p).ok()?; if !m.is_file() || m.file_type().is_symlink() || m.len()>1024 {return None;}
+        #[cfg(windows)] {use std::os::windows::fs::MetadataExt;if m.file_attributes()&0x400!=0{return None;}}
+        serde_json::from_slice::<HubAutoPreference>(&fs::read(p).ok()?).ok()
+    }).is_some_and(|p|p.enabled)
+}
+#[tauri::command]
+fn native_hub_settings(window:tauri::WebviewWindow,state:State<'_,AppState>,enabled:bool)->Result<Status,String>{
+    if window.label()!="main"{return Err("Réglage réservé à la fenêtre principale".into());}
+    let mut r=state.inner.try_lock().map_err(|_|"Opération Windows en cours")?;
+    if r.busy{return Err("Opération Windows en cours".into());}
+    let path=hub_pref_path(&state.config)?;
+    #[cfg(windows)] {self_update::validate_profile_parent(path.parent().ok_or("Configuration absente")?)?;}
+    if path.exists(){let m=fs::symlink_metadata(&path).map_err(e)?;if !m.is_file()||m.file_type().is_symlink(){return Err("Réglage local invalide".into());}#[cfg(windows)]{use std::os::windows::fs::MetadataExt;if m.file_attributes()&0x400!=0{return Err("Réglage local lié".into());}}}
+    let mut f=tempfile::NamedTempFile::new_in(path.parent().ok_or("Configuration absente")?).map_err(e)?;
+    f.write_all(&serde_json::to_vec(&HubAutoPreference{enabled}).map_err(e)?).map_err(e)?;f.as_file().sync_all().map_err(e)?;f.persist(&path).map_err(e)?;
+    r.hub_auto_update=enabled;Ok(status_of(&r))
+}
+#[tauri::command]
+fn native_update_ready(window:tauri::WebviewWindow)->Result<(),String>{
+    if window.label()!="main"{return Err("Confirmation de démarrage réservée à la fenêtre principale".into());}
+    #[cfg(windows)] {self_update::mark_ready()?;}
+    Ok(())
 }
 fn config_write(path: &Path, p: &Preferences) -> Result<(), String> {
     let parent = path.parent().ok_or("Dossier de configuration invalide")?;
@@ -255,6 +306,11 @@ fn get_index(min_sequence: u64) -> Result<VerifiedIndex, String> {
     let body = remote_get("/distribution/index.json", 2 * 1024 * 1024)?;
     let sig = remote_get("/distribution/index.sig", 64)?;
     verify_index(&body, &sig, &k, now()?, min_sequence)
+}
+fn get_hub_integrity(idx:&VerifiedIndex)->Result<VerifiedHubIntegrity,String>{
+    let raw=remote_get("/distribution/hub-integrity.json",2*1024*1024)?;
+    let sig=remote_get("/distribution/hub-integrity.sig",64)?;
+    verify_hub_integrity(&raw,&sig,&key()?,idx)
 }
 fn fetch_chunk(c: &animyou_distribution_core::Chunk, out: &mut dyn Write) -> Result<(), String> {
     let agent = ureq::Agent::new_with_config(
@@ -326,24 +382,30 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
             r.busy = true;
             r.store.as_ref().map(Store::sequence).unwrap_or(0)
         };
-        let fetched = get_index(min);
+        let fetched = get_index(min).map(|idx|{let proof=get_hub_integrity(&idx);(idx,proof)});
         let mut r = shared.lock().map_err(e)?;
         r.busy = false;
         match fetched {
-            Ok(idx) => {
+            Ok((idx,proof)) => {
                 if let Some(store) = r.store.as_mut() {
                     if let Err(err) = store.accept_index(&idx) {
                         r.index = None;
+                        r.hub_integrity=None;
                         r.message = format!("Catalogue Windows signé refusé : {err}");
                         return Err(r.message.clone());
                     }
                 }
+                r.hub_integrity=proof.ok();
+                let eligible=r.hub_integrity.as_ref().is_some_and(|proof|idx.packages().iter().any(|p|is_hub_installer(p)&&p.version==HUB_VERSION&&p.channel==r.prefs.as_ref().map(|p|p.channel.as_str()).unwrap_or("stable")&&proof.entry(p).is_ok()));
+                r.hub_update_message=if eligible {String::new()} else {"Mise à jour de DreamHub indisponible : preuve signée du programme ou version de secours absente".into()};
                 r.index = Some(idx);
                 r.message = "Catalogue Windows signé vérifié".into();
                 Ok(status_of(&r))
             }
             Err(err) => {
                 r.index = None;
+                r.hub_integrity=None;
+                r.hub_update_message="Mise à jour DreamHub indisponible : catalogue signé inaccessible".into();
                 let message = format!("Vérification des paquets Windows indisponible ; catalogue local conservé : {err}");
                 r.message = message.clone();
                 Err(message)
@@ -502,107 +564,52 @@ async fn native_install(
     .await
     .map_err(e)?
 }
-/// Self updates are never installed into the managed-app directory. A fresh
-/// signed catalog must contain exactly the confirmed installer. The official
-/// NSIS program runs interactively as the current user, then Hub exits; only
-/// a subsequent executable launch confirms the installed version.
+/// A dedicated worker runs the existing official installer after the old Hub
+/// exits. Exact target and current recovery installer are verified and staged
+/// first; no path or command is supplied by the frontend.
 #[tauri::command]
-async fn native_self_update(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    version: String,
-    restore: bool,
-    confirmed: bool,
-) -> Result<(), String> {
-    if !confirmed {
-        return Err("Confirmation nécessaire".into());
-    }
+async fn native_self_update(app:AppHandle,window:tauri::WebviewWindow,state:State<'_,AppState>,version:String,restore:bool,confirmed:bool)->Result<(),String>{
+    if window.label()!="main"{return Err("Mise à jour réservée à la fenêtre principale".into());}
     key()?;
     #[cfg(not(windows))]
     return Err("Installateur Windows uniquement".into());
-    #[cfg(windows)]
-    {
-        let shared = state.inner.clone();
-        let base = app
-            .path()
-            .app_local_data_dir()
-            .map_err(e)?
-            .join("hub-update-cache");
-        tauri::async_runtime::spawn_blocking(move || {
-            let (channel, min) = {
-                let mut r = shared
-                    .try_lock()
-                    .map_err(|_| "Opération Windows en cours")?;
-                if r.busy {
-                    return Err("Opération Windows en cours".into());
-                }
-                let channel = r
-                    .prefs
-                    .as_ref()
-                    .ok_or("Configuration absente")?
-                    .channel
-                    .clone();
-                let min = r.store.as_ref().ok_or("Dossier absent")?.sequence();
-                r.busy = true;
-                (channel, min)
+    #[cfg(windows)] {
+        let shared=state.inner.clone();
+        let base=app.path().app_local_data_dir().map_err(e)?.join("hub-update-cache");
+        tauri::async_runtime::spawn_blocking(move||{
+            let (channel,min)={
+                let mut r=shared.try_lock().map_err(|_|"Opération Windows en cours")?;
+                if r.busy{return Err("Opération Windows en cours".into());}
+                if !confirmed && (restore||!r.hub_auto_update||!r.children.is_empty()||std::env::var_os("ANIMYOU_SELF_UPDATE_JOB").is_some()||self_update::last_result().is_some_and(|x|x.target==version&&matches!(x.status.as_str(),"failed"|"rolled_back"|"rollback_pending"))){return Err("Confirmation nécessaire".into());}
+                let channel=r.prefs.as_ref().ok_or("Configuration absente")?.channel.clone();let min=r.store.as_ref().ok_or("Dossier absent")?.sequence();r.busy=true;(channel,min)
             };
-            let prepared = (|| {
-                let idx = get_index(min)?;
-                let p = idx
-                    .hub_installer(&channel, HUB_VERSION, &version, restore, now()?)?
-                    .clone();
-                // Persist the high-water mark before downloading a package;
-                // old signed catalogs cannot subsequently offer a rollback.
+            let prepared=(||{
+                let idx=get_index(min)?;let proof=get_hub_integrity(&idx)?;
+                let t=hub_transition(&idx,&proof,&channel,HUB_VERSION,&version,restore,now()?)?;
+                let target=t.target.clone();let recovery=t.recovery.clone();
+                if animyou_distribution_core::sha_file(&std::env::current_exe().map_err(e)?)?.1!=t.recovery_integrity.installed_exe_sha256{return Err("L’exécutable DreamHub actuel ne correspond pas à la version officielle".into());}
                 {
-                    let mut r = shared.lock().map_err(e)?;
-                    r.store
-                        .as_mut()
-                        .ok_or("Dossier absent")?
-                        .accept_index(&idx)?;
-                    r.index = Some(idx.clone());
+                    let mut r=shared.lock().map_err(e)?;r.store.as_mut().ok_or("Dossier absent")?.accept_index(&idx)?;r.index=Some(idx.clone());r.hub_integrity=Some(proof.clone());
                 }
-                // Version+hash are canonical and validated by the signed index.
-                // Separate stores allow a deliberate restore, not an automatic downgrade.
-                let root = base.join(format!("{}-{}", &p.version, &p.sha256[..16]));
-                fs::create_dir_all(&root).map_err(e)?;
-                let mut stage = Store::open(&root, key()?)?;
-                let cache = stage.download_dir()?;
-                let archive = assemble_package(&p, &cache, fetch_chunk, |done, total| {
-                    let _ = app.emit(
-                        "native-progress",
-                        Progress {
-                            app: "dreamhub".into(),
-                            phase: "Installateur signé".into(),
-                            done,
-                            total,
-                        },
-                    );
-                })?;
-                stage.install(&idx, &p, &archive)?;
-                // Recheck the entire inventory and signature immediately before launching.
-                let installer = stage.executable("dreamhub")?;
-                let parent = installer.parent().ok_or("Installateur invalide")?;
-                std::process::Command::new(&installer)
-                    .current_dir(parent)
-                    .spawn()
-                    .map_err(e)?;
-                Ok::<(), String>(())
+                // The worker has the same cache root, rejects all reparse paths.
+                let safe_base=self_update::prepare_cache()?;if safe_base!=base{return Err("Cache de mise à jour inattendu".into());}
+                let job=tempfile::Builder::new().prefix("job-").tempdir_in(&safe_base).map_err(e)?;
+                let total=target.bytes.checked_add(recovery.bytes).ok_or("Taille invalide")?;
+                let mut offset=0;
+                for (name,p,phase) in [("target",target,"Téléchargement de DreamHub"),("recovery",recovery,"Vérification du secours officiel")] {
+                    let root=job.path().join(name);fs::create_dir(&root).map_err(e)?;
+                    let mut stage=Store::open(&root,key()?)?;let cache=stage.download_dir()?;
+                    let archive=assemble_package(&p,&cache,fetch_chunk,|done,_|{let _=app.emit("native-progress",Progress{app:"dreamhub".into(),phase:phase.into(),done:offset+done,total});})?;
+                    stage.install(&idx,&p,&archive)?;stage.executable("dreamhub")?;offset+=p.bytes;
+                }
+                let _=app.emit("native-progress",Progress{app:"dreamhub".into(),phase:"Installation Windows préparée".into(),done:total,total});
+                self_update::launch_worker(job.path(),&idx,&proof,&channel,&version,restore)?;
+                let _=job.keep();Ok::<(),String>(())
             })();
-            let mut r = shared.lock().map_err(e)?;
-            if let Err(err) = prepared {
-                r.busy = false;
-                r.message = err.clone();
-                return Err(err);
-            }
-            // No success claim about installation. The existing app closes
-            // only after the verified executable process has started.
-            r.message = "Installateur lancé ; installation à confirmer au redémarrage".into();
-            drop(r);
-            app.exit(0);
-            Ok(())
-        })
-        .await
-        .map_err(e)?
+            let mut r=shared.lock().map_err(e)?;
+            if let Err(err)=prepared{r.busy=false;r.hub_update_message=err.clone();return Err(err);}
+            r.hub_update_message="Installation Windows en cours ; DreamHub se relancera après vérification".into();drop(r);app.exit(0);Ok(())
+        }).await.map_err(e)?
     }
 }
 #[tauri::command]
@@ -720,12 +727,15 @@ fn native_open_web(app: AppHandle, id: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(e)
 }
 fn main() {
+    #[cfg(windows)]
+    if self_update::is_worker(){if let Err(err)=self_update::worker_main(){self_update::notify_failure(&err);std::process::exit(1);}return;}
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let config = app.path().app_config_dir()?.join("native-prefs.json");
             let mut runtime = Runtime::default();
+            runtime.hub_auto_update=hub_pref_read(&config);
             if let Ok(b) = fs::read(&config) {
                 if let Ok(p) = serde_json::from_slice::<Preferences>(&b) {
                     if let Ok(k) = key() {
@@ -783,6 +793,8 @@ fn main() {
             native_choose_store,
             native_refresh,
             native_settings,
+            native_hub_settings,
+            native_update_ready,
             native_install,
             native_self_update,
             native_uninstall,

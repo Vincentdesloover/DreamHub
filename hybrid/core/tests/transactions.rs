@@ -546,3 +546,29 @@ fn stage_signed_real_hub_installers_for_windows_qualification() {
     }
     fs::write(root.join("installer-paths.txt"), paths.join("\n")).unwrap();
 }
+
+#[test]
+fn signed_hub_integrity_and_recovery_contract() {
+    fn hub(v:&str)->Package {
+        let files=[(HUB_INSTALLER,b"setup fixture".as_slice())];
+        let archive=zip_bytes(&files);
+        let mut p=package(v,&archive,&files);p.app="dreamhub".into();p.executable=HUB_INSTALLER.into();p
+    }
+    let old=hub("0.90.0");let current=hub("0.90.2");let future=hub("0.90.3");
+    let packages=vec![old,current.clone(),future.clone()];let idx=verified(packages,10);
+    let entries=vec![&current,&future].into_iter().map(|p|serde_json::json!({"version":p.version,"channel":p.channel,"package_sha256":p.sha256,"setup_sha256":p.files[HUB_INSTALLER].sha256,"installed_exe_sha256":digest(p.version.as_bytes())})).collect::<Vec<_>>();
+    let data=serde_json::json!({"schema":1,"sequence":10,"entries":entries});
+    let k=key();let public=k.verifying_key().to_bytes();
+    let raw=serde_json::to_vec(&data).unwrap();let sig=k.sign(&raw).to_bytes();
+    let integrity=verify_hub_integrity(&raw,&sig,&public,&idx).unwrap();
+    let plan=hub_transition(&idx,&integrity,"stable","0.90.2","0.90.3",false,NOW).unwrap();
+    assert_eq!(plan.target,&future);assert_eq!(plan.recovery,&current);
+    assert_eq!(plan.target_integrity.installed_exe_sha256,digest(b"0.90.3"));
+    assert!(hub_transition(&idx,&integrity,"stable","0.90.2","0.90.0",true,NOW).is_err());
+    assert!(hub_transition(&idx,&integrity,"stable","0.90.1","0.90.3",false,NOW).is_err());
+    assert!(hub_transition(&idx,&integrity,"stable","0.90.2","0.90.3",false,NOW+3601).is_err());
+    assert!(hub_transition(&idx,&integrity,"beta","0.90.2","0.90.3",false,NOW).is_err());
+    let mut broken=raw.clone();broken[0]^=1;assert!(verify_hub_integrity(&broken,&sig,&public,&idx).is_err());
+    let mut wrong=data.clone();wrong["sequence"]=serde_json::json!(9);let mut foreign=data.clone();foreign["entries"][0]["package_sha256"]=serde_json::json!(digest(b"foreign"));let mut setup=data.clone();setup["entries"][0]["setup_sha256"]=serde_json::json!(digest(b"foreign"));let mut duplicate=data.clone();duplicate["entries"][1]=duplicate["entries"][0].clone();let mut incomplete=data.clone();incomplete["entries"].as_array_mut().unwrap().pop();let mut extra=data.clone();extra["unexpected"]=serde_json::json!(true);
+    for invalid in [wrong,foreign,setup,duplicate,incomplete,extra]{let raw=serde_json::to_vec(&invalid).unwrap();let sig=k.sign(&raw).to_bytes();assert!(verify_hub_integrity(&raw,&sig,&public,&idx).is_err());}
+}

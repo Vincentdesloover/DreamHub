@@ -260,6 +260,77 @@ impl VerifiedIndex {
         &self.index.packages
     }
 }
+/// Supplemental signed installed-PE identities. Kept outside Index schema 1 so
+/// older authenticated DreamHub clients continue to read the same index.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct HubIntegrityEntry {
+    pub version: String,
+    pub channel: String,
+    pub package_sha256: String,
+    pub setup_sha256: String,
+    pub installed_exe_sha256: String,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HubIntegrityManifest {
+    schema: u32,
+    sequence: u64,
+    entries: Vec<HubIntegrityEntry>,
+}
+#[derive(Debug, Clone)]
+pub struct VerifiedHubIntegrity {
+    manifest: HubIntegrityManifest,
+    raw: Vec<u8>,
+    signature: Vec<u8>,
+}
+impl VerifiedIndex {
+    /// Original authenticated bytes, never reserialized or re-signed by clients.
+    pub fn signed_bytes(&self) -> (&[u8], &[u8]) {
+        (&self.receipt.raw, &self.receipt.signature)
+    }
+}
+impl VerifiedHubIntegrity {
+    pub fn signed_bytes(&self) -> (&[u8], &[u8]) { (&self.raw, &self.signature) }
+    pub fn entry(&self, p: &Package) -> Result<&HubIntegrityEntry> {
+        require(is_hub_installer(p), "Installateur DreamHub requis")?;
+        self.manifest.entries.iter().find(|r| r.version==p.version && r.channel==p.channel && r.package_sha256==p.sha256 && r.setup_sha256==p.files[HUB_INSTALLER].sha256).ok_or_else(|| "Empreinte de l’exécutable installé non authentifiée".into())
+    }
+}
+pub fn verify_hub_integrity(raw:&[u8], signature:&[u8], key:&[u8;32], index:&VerifiedIndex)->Result<VerifiedHubIntegrity>{
+    require(index.key==*key && !raw.is_empty() && raw.len()<=MAX_INDEX && signature.len()==64,"Preuve DreamHub invalide")?;
+    let vk=VerifyingKey::from_bytes(key).map_err(err)?;
+    let sig=Signature::from_slice(signature).map_err(err)?;
+    vk.verify_strict(raw,&sig).map_err(err)?;
+    let m:HubIntegrityManifest=serde_json::from_slice(raw).map_err(err)?;
+    require(m.schema==1 && m.sequence==index.sequence(),"Séquence de preuve DreamHub incohérente")?;
+    let expected:Vec<_>=index.packages().iter().filter(|p|is_hub_installer(p) && version(&p.version).is_ok_and(|v|v>=Version::new(0,90,1))).collect();
+    require(!expected.is_empty() && expected.len()==m.entries.len(),"Inventaire DreamHub incomplet")?;
+    let mut seen=BTreeSet::new();
+    for r in &m.entries {
+        version(&r.version)?;channel(&r.channel)?;hash(&r.package_sha256)?;hash(&r.setup_sha256)?;hash(&r.installed_exe_sha256)?;
+        require(seen.insert((r.version.clone(),r.channel.clone())),"Preuve DreamHub dupliquée")?;
+        require(expected.iter().any(|p|p.version==r.version&&p.channel==r.channel&&p.sha256==r.package_sha256&&p.files[HUB_INSTALLER].sha256==r.setup_sha256),"Preuve DreamHub étrangère au catalogue signé")?;
+    }
+    Ok(VerifiedHubIntegrity{manifest:m,raw:raw.to_vec(),signature:signature.to_vec()})
+}
+/// A transition requires both the target installer and the exact currently
+/// running release as a signed prevalidated recovery source. The sequence is
+/// never lowered, even when restoring the current/previous binary.
+pub struct HubTransition<'a> {
+    pub target: &'a Package,
+    pub recovery: &'a Package,
+    pub target_integrity: &'a HubIntegrityEntry,
+    pub recovery_integrity: &'a HubIntegrityEntry,
+}
+pub fn hub_transition<'a>(index:&'a VerifiedIndex, integrity:&'a VerifiedHubIntegrity, channel_name:&str,current:&str,wanted:&str,restore:bool,at:u64)->Result<HubTransition<'a>>{
+    require(integrity.manifest.sequence==index.sequence(),"Séquence DreamHub incohérente")?;
+    let target=index.hub_installer(channel_name,current,wanted,restore,at)?;
+    let recovery=index.packages().iter().find(|p|is_hub_installer(p)&&p.channel==channel_name&&p.version==current).ok_or("Installateur de secours officiel absent")?;
+    let target_integrity=integrity.entry(target)?;
+    let recovery_integrity=integrity.entry(recovery)?;
+    Ok(HubTransition{target,recovery,target_integrity,recovery_integrity})
+}
 /// DreamHub uses the standard signed index, but its own update is an installer,
 /// never a second managed copy of the running application.
 pub const HUB_INSTALLER: &str = "DreamHubSetup.exe";
