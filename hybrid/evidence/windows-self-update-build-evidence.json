@@ -1,0 +1,26 @@
+{
+  "status": "cross-compiled, NOT qualified on Windows, unsigned, no production key",
+  "application": {
+    "name": "DreamHub.exe",
+    "machine": "0x8664",
+    "sections": 8,
+    "bytes": 10761216,
+    "sha256": "0c2d32926d1ddfe3d3867e1968bd2680b700caa8bdd24133512c15a44f661435"
+  },
+  "installer": {
+    "name": "DreamHub_0.90.0_x64-setup.exe",
+    "machine": "0x14c",
+    "sections": 7,
+    "bytes": 3011631,
+    "sha256": "88c1db9404519e444cee17cfc1959364a86b683c18a8f33c2413a20e626529fb"
+  },
+  "installer_mode": "currentUser",
+  "runtime_windows_test": false,
+  "publication": false,
+  "linux_core_tests": 11,
+  "chromium_pwa_checks": 39,
+  "chromium_mock_ipc_checks": 19,
+  "signed_test_package_sha256": "68db51f34d53aedcafde6f9e00c713e5754009ed6fff08fbacff713d0e9d7905",
+  "test_key": "ephemeral, deleted, never production",
+  "test_signature_verified": true
+}

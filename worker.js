@@ -48,7 +48,7 @@ function discoveryCard(repo,manifest){
  const url=safeAppURL(manifest.url);if(!url)return null;
  const label=typeof manifest.name==='string'?manifest.name.trim():name;
  if(!/^Dream[A-Za-z0-9 _-]{1,60}$/i.test(label))return null;
- return {id,name:label,initials:label.slice(0,2).toUpperCase(),color:'#91b7ee',category:typeof manifest.category==='string'?manifest.category.slice(0,60):'Dream Suite',categories:(()=>{const v=Array.isArray(manifest.categories)?[...new Set(manifest.categories.filter(c=>CATEGORIES.includes(c)))]:[];return v.length?v:CATEGORIES.includes(manifest.category)?[manifest.category]:['Autres']})(),description:typeof manifest.description==='string'?manifest.description.slice(0,240):'Application Dream Suite',kind:'web',url,version:valid(manifest.version)?manifest.version:'',development:manifest.development===true,discovered:true};
+ return {id,name:label,initials:label.slice(0,2).toUpperCase(),color:'#91b7ee',category:typeof manifest.category==='string'?manifest.category.slice(0,60):'Dream Suite',categories:(()=>{const v=Array.isArray(manifest.categories)?[...new Set(manifest.categories.filter(c=>CATEGORIES.includes(c)))]:[];return v.length?v:CATEGORIES.includes(manifest.category)?[manifest.category]:['Autres']})(),description:typeof manifest.description==='string'?manifest.description.slice(0,240):'Application Dream Suite',kind:'web',url,version:valid(manifest.version)?manifest.version:'',development:manifest.development===true,discovered:true,section:'utilitaires'};
 }
 async function discover(env,budget){
  const h={'User-Agent':'DreamHub/0.7',Accept:'application/vnd.github+json',...(env.GITHUB_READ_TOKEN?{Authorization:'Bearer '+env.GITHUB_READ_TOKEN}:{})};
@@ -72,7 +72,7 @@ export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(u.pathname!=='/api/catalog')return env.ASSETS.fetch(request);
  if(request.method!=='GET')return new Response('Method not allowed',{status:405});
- const key=new Request(u.origin+'/api/catalog?v=089');
+ const key=new Request(u.origin+'/api/catalog?v=091');
  const cache=caches.default;
  const cached=await cache.match(key); if(cached)return cached;
  const budget={left:45,deadline:Date.now()+14000};

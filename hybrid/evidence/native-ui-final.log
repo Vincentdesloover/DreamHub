@@ -1,0 +1,13 @@
+PASS No Windows install button without actual signed catalogue metadata
+PASS PWA remains directly usable
+PASS PWA launch dispatched to known app ID
+PASS Install IPC and verified-state display
+PASS Windows launch IPC
+PASS New verified version action visible
+PASS Progress rendered
+PASS Rollback requires explicit confirmation
+PASS Uninstall confirmation
+PASS Cancel does not uninstall
+PASS Confirmed uninstall IPC
+PASS No remote WebView HTTP traffic
+PASS No uncaught errors

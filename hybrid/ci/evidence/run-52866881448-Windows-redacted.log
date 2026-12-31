@@ -1,0 +1,1227 @@
+﻿2026-12-31T00:02:16.7384406Z Current runner version: '2.338.2'
+2026-12-31T00:02:16.7423343Z ##[group]Runner Image Provisioner
+2026-12-31T00:02:16.7424412Z Hosted Compute Agent
+2026-12-31T00:02:16.7425048Z Version: 20261207.648
+2026-12-31T00:02:16.7426225Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-31T00:02:16.7427110Z Build Date: 2026-12-07T12:11:09Z
+2026-12-31T00:02:16.7427853Z Worker ID: {b53c5147-4d3d-4543-8261-59839a914e71}
+2026-12-31T00:02:16.7428608Z Region: eastus2
+2026-12-31T00:02:16.7429189Z Cloud: Azure
+2026-12-31T00:02:16.7429724Z ##[endgroup]
+2026-12-31T00:02:16.7431727Z ##[group]Operating System
+2026-12-31T00:02:16.7432388Z Microsoft Windows Server 2025
+2026-12-31T00:02:16.7433121Z 10.0.26100
+2026-12-31T00:02:16.7433662Z Datacenter
+2026-12-31T00:02:16.7434188Z ##[endgroup]
+2026-12-31T00:02:16.7434737Z ##[group]Runner Image
+2026-12-31T00:02:16.7435353Z Image: windows-2025-vs2026
+2026-12-31T00:02:16.7435941Z Version: 20261213.340.1
+2026-12-31T00:02:16.7437768Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+2026-12-31T00:02:16.7439510Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+2026-12-31T00:02:16.7440577Z ##[endgroup]
+2026-12-31T00:02:16.7441776Z ##[group]GITHUB_TOKEN Permissions
+2026-12-31T00:02:16.7445807Z Contents: read
+2026-12-31T00:02:16.7446449Z Metadata: read
+2026-12-31T00:02:16.7447024Z ##[endgroup]
+2026-12-31T00:02:16.7449399Z [sensitive command/environment withheld]
+2026-12-31T00:02:16.7450444Z Cache mode: write
+2026-12-31T00:02:16.7451156Z Prepare workflow directory
+2026-12-31T00:02:16.7792671Z Prepare all required actions
+2026-12-31T00:02:16.7867856Z Getting action download info
+2026-12-31T00:02:17.0917804Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-31T00:02:17.2153858Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-31T00:02:17.3731918Z Download action repository 'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-31T00:02:17.5149378Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-31T00:02:17.8438990Z Complete job name: qualify
+2026-12-31T00:02:18.0109702Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-31T00:02:18.0111539Z with:
+2026-12-31T00:02:18.0112069Z   persist-credentials: false
+2026-12-31T00:02:18.0112760Z   repository: Vincentdesloover/DreamHub
+2026-12-31T00:02:18.0117237Z   token: ***
+2026-12-31T00:02:18.0117718Z   ssh-strict: true
+2026-12-31T00:02:18.0118232Z   ssh-user: git
+2026-12-31T00:02:18.0118710Z   clean: true
+2026-12-31T00:02:18.0119312Z   sparse-checkout-cone-mode: true
+2026-12-31T00:02:18.0120038Z   fetch-depth: 1
+2026-12-31T00:02:18.0120762Z   fetch-tags: false
+2026-12-31T00:02:18.0121432Z   show-progress: true
+2026-12-31T00:02:18.0121976Z   lfs: false
+2026-12-31T00:02:18.0122489Z   submodules: false
+2026-12-31T00:02:18.0122995Z   set-safe-directory: true
+2026-12-31T00:02:18.0123570Z   allow-unsafe-pr-checkout: false
+2026-12-31T00:02:18.0124525Z ##[endgroup]
+2026-12-31T00:02:18.1692050Z Syncing repository: Vincentdesloover/DreamHub
+2026-12-31T00:02:18.1694354Z ##[group]Getting Git version info
+2026-12-31T00:02:18.1695083Z Working directory is 'D:\a\DreamHub\DreamHub'
+2026-12-31T00:02:18.2432439Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-31T00:02:18.5551506Z git version 2.56.1.windows.2
+2026-12-31T00:02:18.5600402Z ##[endgroup]
+2026-12-31T00:02:18.5621808Z Temporarily overriding HOME='D:\a\_temp\04d27f38-7c56-4373-9831-e12eef2168cd' before making global git config changes
+2026-12-31T00:02:18.5623403Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T00:02:18.5633110Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\DreamHub\DreamHub
+2026-12-31T00:02:18.6290775Z Deleting the contents of 'D:\a\DreamHub\DreamHub'
+2026-12-31T00:02:18.6297696Z ##[group]Initializing the repository
+2026-12-31T00:02:18.6306790Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\DreamHub\DreamHub
+2026-12-31T00:02:18.7119848Z Initialized empty Git repository in D:/a/DreamHub/DreamHub/.git/
+2026-12-31T00:02:18.7180774Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Vincentdesloover/DreamHub
+2026-12-31T00:02:18.7917720Z ##[endgroup]
+2026-12-31T00:02:18.7921501Z ##[group]Disabling automatic garbage collection
+2026-12-31T00:02:18.7926450Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-31T00:02:18.8349711Z ##[endgroup]
+2026-12-31T00:02:18.8350688Z ##[group]Setting up auth
+2026-12-31T00:02:18.8362363Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T00:02:18.8832115Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-31T00:02:20.3493852Z [sensitive command/environment withheld]
+2026-12-31T00:02:20.3891456Z [sensitive command/environment withheld]
+2026-12-31T00:02:20.9607297Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T00:02:20.9997606Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-31T00:02:21.6027941Z [sensitive command/environment withheld]
+2026-12-31T00:02:21.6423791Z ##[endgroup]
+2026-12-31T00:02:21.6424564Z ##[group]Fetching the repository
+2026-12-31T00:02:21.6438377Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3b3641b9da446a5f720a2f1b1050091102a18cc7:refs/remotes/origin/work/hybrid-v090-shell-fix
+2026-12-31T00:02:22.6305215Z From https://github.com/Vincentdesloover/DreamHub
+2026-12-31T00:02:22.6307263Z  * [new ref]         3b3641b9da446a5f720a2f1b1050091102a18cc7 -> origin/work/hybrid-v090-shell-fix
+2026-12-31T00:02:22.6364303Z ##[endgroup]
+2026-12-31T00:02:22.6365147Z ##[group]Determining the checkout info
+2026-12-31T00:02:22.6365989Z ##[endgroup]
+2026-12-31T00:02:22.6381489Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-31T00:02:22.6932652Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-31T00:02:22.7314394Z ##[group]Checking out the ref
+2026-12-31T00:02:22.7328144Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B work/hybrid-v090-shell-fix refs/remotes/origin/work/hybrid-v090-shell-fix
+2026-12-31T00:02:22.8206426Z Switched to a new branch 'work/hybrid-v090-shell-fix'
+2026-12-31T00:02:22.8261834Z branch 'work/hybrid-v090-shell-fix' set up to track 'origin/work/hybrid-v090-shell-fix'.
+2026-12-31T00:02:22.8793632Z ##[endgroup]
+2026-12-31T00:02:22.8801504Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-31T00:02:22.9154237Z 3b3641b9da446a5f720a2f1b1050091102a18cc7
+2026-12-31T00:02:22.9198588Z ##[group]Removing auth
+2026-12-31T00:02:22.9207212Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T00:02:22.9598336Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-31T00:02:23.5585697Z [sensitive command/environment withheld]
+2026-12-31T00:02:23.5929309Z [sensitive command/environment withheld]
+2026-12-31T00:02:23.5977380Z [sensitive command/environment withheld]
+2026-12-31T00:02:23.6361939Z [sensitive command/environment withheld]
+2026-12-31T00:02:24.2098001Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T00:02:24.2493986Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-31T00:02:24.8414115Z ##[endgroup]
+2026-12-31T00:02:24.8891822Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-31T00:02:24.8892453Z with:
+2026-12-31T00:02:24.8892755Z   node-version: 22
+2026-12-31T00:02:24.8893147Z   always-auth: false
+2026-12-31T00:02:24.8893460Z   check-latest: false
+2026-12-31T00:02:24.8896156Z   token: ***
+2026-12-31T00:02:24.8896474Z ##[endgroup]
+2026-12-31T00:02:25.0784229Z Found in cache @ C:\hostedtoolcache\windows\node\22.24.0\x64
+2026-12-31T00:02:25.0797167Z (node:7248) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T00:02:25.0798123Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T00:02:25.0799581Z ##[group]Environment details
+2026-12-31T00:02:28.9570538Z node: v22.24.0
+2026-12-31T00:02:28.9570910Z npm: 10.9.9
+2026-12-31T00:02:28.9571617Z yarn: 1.22.22
+2026-12-31T00:02:28.9572421Z ##[endgroup]
+2026-12-31T00:02:28.9932470Z ##[group]Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+2026-12-31T00:02:28.9933194Z with:
+2026-12-31T00:02:28.9933498Z   python-version: 3.12
+2026-12-31T00:02:28.9933799Z   check-latest: false
+2026-12-31T00:02:28.9936451Z   token: ***
+2026-12-31T00:02:28.9936781Z   update-environment: true
+2026-12-31T00:02:28.9937135Z   allow-prereleases: false
+2026-12-31T00:02:28.9937439Z   freethreaded: false
+2026-12-31T00:02:28.9937722Z ##[endgroup]
+2026-12-31T00:02:29.1703366Z ##[group]Installed versions
+2026-12-31T00:02:29.1843999Z (node:8764) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T00:02:29.1845331Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T00:02:29.1846204Z Successfully set up CPython (3.12.10)
+2026-12-31T00:02:29.1847072Z ##[endgroup]
+2026-12-31T00:02:29.2159560Z ##[group]Run rustup toolchain install 1.100.0 --profile minimal
+2026-12-31T00:02:29.2160335Z rustup toolchain install 1.100.0 --profile minimal
+2026-12-31T00:02:29.2160786Z rustup default 1.100.0
+2026-12-31T00:02:29.2161155Z rustup target add x86_64-pc-windows-msvc
+2026-12-31T00:02:29.2161583Z python hybrid/tools/sync-frontend.py
+2026-12-31T00:02:29.2161955Z node --check public/app.js
+2026-12-31T00:02:29.2707278Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:02:29.2707897Z env:
+2026-12-31T00:02:29.2708399Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:29.2708984Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:02:29.2709535Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:29.2710051Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:29.2710740Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:29.2711707Z ##[endgroup]
+2026-12-31T00:02:30.1446042Z info: syncing channel updates for 1.100.0-x86_64-pc-windows-msvc
+2026-12-31T00:02:30.7053626Z info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-31T00:02:30.7132881Z info: downloading 3 components
+2026-12-31T00:02:42.2630312Z 
+2026-12-31T00:02:42.2978323Z   1.100.0-x86_64-pc-windows-msvc installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-31T00:02:42.2978991Z 
+2026-12-31T00:02:42.3246699Z info: using existing install for 1.100.0-x86_64-pc-windows-msvc
+2026-12-31T00:02:42.3290834Z info: default toolchain set to 1.100.0-x86_64-pc-windows-msvc
+2026-12-31T00:02:42.3291312Z 
+2026-12-31T00:02:42.3522589Z   1.100.0-x86_64-pc-windows-msvc unchanged - rustc 1.100.0 (0ef1bc386 2026-11-09)
+2026-12-31T00:02:42.3523135Z 
+2026-12-31T00:02:42.4348638Z info: component rust-std is up to date
+2026-12-31T00:02:43.5283450Z Native assets synchronized from common PWA source
+2026-12-31T00:02:43.7247587Z ##[group]Run $env:ANIMYOU_TEST_VERSION = '1.0.0'
+2026-12-31T00:02:43.7248275Z $env:ANIMYOU_TEST_VERSION = '1.0.0'
+2026-12-31T00:02:43.7248771Z $env:ANIMYOU_FIXTURE_V1 = Join-Path $env:RUNNER_TEMP 'AY-RunV1.exe'
+2026-12-31T00:02:43.7249883Z rustc --target x86_64-pc-windows-msvc hybrid/ci/fixtures/windows-version.rs -o $env:ANIMYOU_FIXTURE_V1
+2026-12-31T00:02:43.7250579Z if ($LASTEXITCODE -ne 0) { throw 'Fixture V1 build failed' }
+2026-12-31T00:02:43.7251084Z "ANIMYOU_FIXTURE_V1=$env:ANIMYOU_FIXTURE_V1" >> $env:GITHUB_ENV
+2026-12-31T00:02:43.7319786Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:02:43.7320274Z env:
+2026-12-31T00:02:43.7320664Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:43.7321246Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:02:43.7321906Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:43.7322448Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:43.7322950Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:43.7323353Z ##[endgroup]
+2026-12-31T00:02:46.3847500Z ##[group]Run cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_shortcut_and_openwith_lifecycle -- --ignored --nocapture
+2026-12-31T00:02:46.3848724Z cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_shortcut_and_openwith_lifecycle -- --ignored --nocapture
+2026-12-31T00:02:46.3920404Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:02:46.3920866Z env:
+2026-12-31T00:02:46.3921244Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:46.3921837Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:02:46.3922349Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:46.3922879Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:46.3923365Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:02:46.3923922Z   ANIMYOU_FIXTURE_V1: D:\a\_temp\AY-RunV1.exe
+2026-12-31T00:02:46.3924297Z   ANIMYOU_WINDOWS_QUALIFICATION: 1
+2026-12-31T00:02:46.3924619Z ##[endgroup]
+2026-12-31T00:02:47.2872267Z     Updating crates.io index
+2026-12-31T00:02:49.0230392Z  Downloading crates ...
+2026-12-31T00:02:49.1685632Z   Downloaded idna_adapter v1.2.2
+2026-12-31T00:02:49.1792965Z   Downloaded rustls-webpki v0.103.17
+2026-12-31T00:02:49.2111631Z   Downloaded ident_case v1.0.1
+2026-12-31T00:02:49.2257628Z   Downloaded crypto-common v0.2.2
+2026-12-31T00:02:49.2361106Z   Downloaded serde_derive v1.0.228
+2026-12-31T00:02:49.3020893Z   Downloaded signature v3.0.0
+2026-12-31T00:02:49.3151239Z   Downloaded log v0.4.35
+2026-12-31T00:02:49.3383560Z   Downloaded getrandom v0.2.17
+2026-12-31T00:02:49.3798370Z   Downloaded icu_normalizer_data v2.4.0
+2026-12-31T00:02:49.4037996Z   Downloaded sirocco v0.4.3
+2026-12-31T00:02:49.4440233Z   Downloaded indexmap v2.15.0
+2026-12-31T00:02:49.4994209Z   Downloaded json-patch v5.0.0
+2026-12-31T00:02:49.5156626Z   Downloaded miniz_oxide v0.8.9
+2026-12-31T00:02:49.5409729Z   Downloaded hashbrown v0.17.2
+2026-12-31T00:02:49.5905525Z   Downloaded rfd v0.18.0
+2026-12-31T00:02:49.6924625Z   Downloaded icu_locale_core v2.4.0
+2026-12-31T00:02:49.7783039Z   Downloaded indexmap v1.9.3
+2026-12-31T00:02:50.1962960Z   Downloaded urlpattern v0.6.0
+2026-12-31T00:02:50.2190722Z   Downloaded cargo_toml v1.0.1
+2026-12-31T00:02:50.2312611Z   Downloaded tauri-utils v2.11.1
+2026-12-31T00:02:50.2627456Z   Downloaded cargo-platform v0.3.5
+2026-12-31T00:02:50.2733375Z   Downloaded icu_collections v2.4.0
+2026-12-31T00:02:50.3459799Z   Downloaded version_check v0.9.5
+2026-12-31T00:02:50.3580393Z   Downloaded deranged v0.5.9
+2026-12-31T00:02:50.3706231Z   Downloaded digest v0.11.3
+2026-12-31T00:02:50.3891862Z   Downloaded cssparser-macros v0.7.1
+2026-12-31T00:02:50.3981904Z   Downloaded windows_x86_64_msvc v0.52.6
+2026-12-31T00:02:50.4193440Z   Downloaded mime v0.3.18
+2026-12-31T00:02:50.4309407Z   Downloaded httparse v1.10.1
+2026-12-31T00:02:50.4516848Z   Downloaded memchr v2.8.4
+2026-12-31T00:02:50.4945601Z   Downloaded markup5ever v0.40.0
+2026-12-31T00:02:50.5032982Z   Downloaded foldhash v0.2.0
+2026-12-31T00:02:50.5119820Z   Downloaded cssparser v0.38.0
+2026-12-31T00:02:50.5330549Z   Downloaded cfg-if v1.0.5
+2026-12-31T00:02:50.5480901Z   Downloaded curve25519-dalek-derive v0.1.1
+2026-12-31T00:02:50.5566255Z   Downloaded ed25519 v3.0.0
+2026-12-31T00:02:50.5737745Z   Downloaded dtoa v1.0.11
+2026-12-31T00:02:50.5894805Z   Downloaded find-msvc-tools v0.1.18
+2026-12-31T00:02:50.6037939Z   Downloaded hybrid-array v0.4.16
+2026-12-31T00:02:50.6250761Z   Downloaded darling_macro v0.24.1
+2026-12-31T00:02:50.6316309Z   Downloaded darling_core v0.24.1
+2026-12-31T00:02:50.7026149Z   Downloaded tauri-winres v0.3.7
+2026-12-31T00:02:50.7203342Z   Downloaded tauri-plugin v2.8.1
+2026-12-31T00:02:50.7344587Z   Downloaded fastrand v2.5.0
+2026-12-31T00:02:50.7515953Z   Downloaded displaydoc v0.2.7
+2026-12-31T00:02:50.7744824Z   Downloaded tauri-runtime v2.13.1
+2026-12-31T00:02:50.7906091Z   Downloaded dirs-sys v0.5.0
+2026-12-31T00:02:50.8021515Z   Downloaded form_urlencoded v1.2.3
+2026-12-31T00:02:50.8097057Z   Downloaded glob v0.3.4
+2026-12-31T00:02:50.8258358Z   Downloaded dunce v1.0.5
+2026-12-31T00:02:50.8376507Z   Downloaded toml_datetime v1.1.3+spec-1.1.0
+2026-12-31T00:02:50.8506573Z   Downloaded crc32fast v1.5.6
+2026-12-31T00:02:50.8737664Z   Downloaded getrandom v0.3.4
+2026-12-31T00:02:50.9082171Z   Downloaded embed-resource v3.0.12
+2026-12-31T00:02:50.9270363Z   Downloaded untrusted v0.9.0
+2026-12-31T00:02:50.9450257Z   Downloaded dyn-clone v1.0.20
+2026-12-31T00:02:50.9602714Z   Downloaded thiserror-impl v2.0.27
+2026-12-31T00:02:50.9768688Z   Downloaded dpi v0.1.2
+2026-12-31T00:02:50.9845310Z   Downloaded strsim v0.11.1
+2026-12-31T00:02:50.9968519Z   Downloaded rustversion v1.0.23
+2026-12-31T00:02:51.0229990Z   Downloaded serde-untagged v0.1.9
+2026-12-31T00:02:51.0401281Z   Downloaded tinystr v0.8.5
+2026-12-31T00:02:51.0578939Z   Downloaded webview2-com v0.39.1
+2026-12-31T00:02:51.0671830Z   Downloaded cpufeatures v0.3.2
+2026-12-31T00:02:51.0818543Z   Downloaded hashbrown v0.12.3
+2026-12-31T00:02:51.1049724Z   Downloaded hex v0.4.3
+2026-12-31T00:02:51.1203068Z   Downloaded precomputed-hash v0.1.1
+2026-12-31T00:02:51.1255450Z   Downloaded scopeguard v1.2.0
+2026-12-31T00:02:51.1350264Z   Downloaded serde_repr v0.1.21
+2026-12-31T00:02:51.6640124Z   Downloaded siphasher v1.0.6
+2026-12-31T00:02:51.6743531Z   Downloaded stable_deref_trait v1.2.1
+2026-12-31T00:02:51.6857391Z   Downloaded thiserror v2.0.27
+2026-12-31T00:02:51.7718231Z   Downloaded const-oid v0.10.3
+2026-12-31T00:02:51.7934445Z   Downloaded equivalent v1.0.3
+2026-12-31T00:02:51.8060460Z   Downloaded fdeflate v0.3.7
+2026-12-31T00:02:51.8265225Z   Downloaded infer v0.22.0
+2026-12-31T00:02:51.8496647Z   Downloaded tauri-plugin-opener v2.7.3
+2026-12-31T00:02:51.8845743Z   Downloaded new_debug_unreachable v1.0.6
+2026-12-31T00:02:51.8937660Z   Downloaded parking_lot_core v0.9.12
+2026-12-31T00:02:51.9147551Z   Downloaded pin-project-lite v0.2.19
+2026-12-31T00:02:52.0540379Z   Downloaded quote v1.0.47
+2026-12-31T00:02:52.0815467Z   Downloaded semver v1.0.28
+2026-12-31T00:02:52.1070806Z   Downloaded utf_types v1.0.0
+2026-12-31T00:02:52.1161541Z   Downloaded fnv v1.0.7
+2026-12-31T00:02:52.1237422Z   Downloaded time-core v0.1.9
+2026-12-31T00:02:52.1322822Z   Downloaded webview2-com-macros v0.8.1
+2026-12-31T00:02:52.1388614Z   Downloaded cfb v0.14.0
+2026-12-31T00:02:52.1844509Z   Downloaded rustc-hash v2.1.5
+2026-12-31T00:02:52.2029994Z   Downloaded shlex v2.0.1
+2026-12-31T00:02:52.2129378Z   Downloaded time-macros v0.2.32
+2026-12-31T00:02:52.2873418Z   Downloaded crossbeam-utils v0.8.23
+2026-12-31T00:02:52.3540940Z   Downloaded typed-path v0.13.0
+2026-12-31T00:02:52.4405911Z   Downloaded constant_time_eq v0.6.2
+2026-12-31T00:02:52.4660512Z   Downloaded darling v0.24.1
+2026-12-31T00:02:53.0001075Z   Downloaded derive_more v2.1.1
+2026-12-31T00:02:53.1689733Z   Downloaded ico v0.6.0
+2026-12-31T00:02:53.1902154Z   Downloaded toml v1.2.3+spec-1.1.0
+2026-12-31T00:02:53.2271542Z   Downloaded cc v1.16.0
+2026-12-31T00:02:53.2699554Z   Downloaded jsonptr v0.8.2
+2026-12-31T00:02:53.3147205Z   Downloaded serde_spanned v1.1.3
+2026-12-31T00:02:53.3230805Z   Downloaded smallvec v1.16.7
+2026-12-31T00:02:53.3316957Z   Downloaded string_cache_codegen v0.11.2
+2026-12-31T00:02:53.3376888Z   Downloaded phf v0.14.0
+2026-12-31T00:02:53.3526873Z   Downloaded curve25519-dalek v5.1.1
+2026-12-31T00:02:53.4217422Z   Downloaded tauri v2.13.1
+2026-12-31T00:02:54.1052057Z   Downloaded litemap v0.8.3
+2026-12-31T00:02:54.1303758Z   Downloaded parking_lot v0.12.5
+2026-12-31T00:02:54.1595768Z   Downloaded plist v1.11.1
+2026-12-31T00:02:54.2135634Z   Downloaded schemars_derive v0.8.22
+2026-12-31T00:02:54.2336626Z   Downloaded simd-adler32 v0.3.10
+2026-12-31T00:02:54.2619840Z   Downloaded ureq v3.5.1
+2026-12-31T00:02:54.3188643Z   Downloaded getrandom v0.4.4
+2026-12-31T00:02:54.3600008Z   Downloaded tray-icon v0.27.0
+2026-12-31T00:02:54.3807848Z   Downloaded cookie v0.18.4
+2026-12-31T00:02:54.4017607Z   Downloaded erased-serde v0.4.12
+2026-12-31T00:02:54.4227731Z   Downloaded windows-version v0.1.7
+2026-12-31T00:02:54.4300839Z   Downloaded cargo_metadata v0.23.1
+2026-12-31T00:02:54.4588208Z   Downloaded once_cell v1.21.4
+2026-12-31T00:02:54.4865853Z   Downloaded phf_shared v0.14.0
+2026-12-31T00:02:54.4935956Z   Downloaded same-file v1.0.6
+2026-12-31T00:02:54.5036152Z   Downloaded tauri-plugin-fs v2.8.0
+2026-12-31T00:02:54.5546540Z   Downloaded uuid v1.30.0
+2026-12-31T00:02:54.5743596Z   Downloaded windows-numerics v0.3.1
+2026-12-31T00:02:54.5844314Z   Downloaded ctor v1.0.15
+2026-12-31T00:02:54.6024798Z   Downloaded tauri-macros v2.8.1
+2026-12-31T00:02:54.6132304Z   Downloaded dtoa-short v0.3.5
+2026-12-31T00:02:54.6182262Z   Downloaded icu_provider v2.4.0
+2026-12-31T00:02:54.6338862Z   Downloaded serde_with_macros v3.25.0
+2026-12-31T00:02:54.6458732Z   Downloaded socket2 v0.6.7
+2026-12-31T00:02:54.6566287Z   Downloaded unicode-ident v1.0.27
+2026-12-31T00:02:54.6746251Z   Downloaded adler2 v2.0.1
+2026-12-31T00:02:54.6828080Z   Downloaded itoa v1.0.19
+2026-12-31T00:02:54.6917761Z   Downloaded tauri-runtime-wry v2.14.0
+2026-12-31T00:02:54.7073590Z   Downloaded serde_derive_internals v0.29.1
+2026-12-31T00:02:54.7174911Z   Downloaded heck v0.5.0
+2026-12-31T00:02:54.7281593Z   Downloaded synstructure v0.14.0
+2026-12-31T00:02:54.7373132Z   Downloaded miniz_oxide v0.9.1
+2026-12-31T00:02:54.7527891Z   Downloaded percent-encoding v2.3.2
+2026-12-31T00:02:54.7590675Z   Downloaded lock_api v0.4.14
+2026-12-31T00:02:54.7668652Z   Downloaded phf_macros v0.14.0
+2026-12-31T00:02:54.7739299Z   Downloaded rustls-pki-types v1.16.0
+2026-12-31T00:02:54.7931358Z   Downloaded idna v1.1.0
+2026-12-31T00:02:54.8089307Z   Downloaded muda v0.22.3
+2026-12-31T00:02:54.8473678Z   Downloaded ureq-proto v0.7.3
+2026-12-31T00:02:54.8842785Z   Downloaded mio v1.2.6
+2026-12-31T00:02:54.9237667Z   Downloaded open v5.4.5
+2026-12-31T00:02:54.9350379Z   Downloaded potential_utf v0.1.6
+2026-12-31T00:02:54.9416511Z   Downloaded serde_core v1.0.228
+2026-12-31T00:02:54.9591675Z   Downloaded serialize-to-javascript v0.1.2
+2026-12-31T00:02:54.9664856Z   Downloaded toml_parser v1.1.7+spec-1.1.0
+2026-12-31T00:02:54.9826975Z   Downloaded png v0.18.1
+2026-12-31T00:02:55.0099710Z   Downloaded icu_properties v2.4.0
+2026-12-31T00:02:55.0286326Z   Downloaded serde v1.0.228
+2026-12-31T00:02:55.0523052Z   Downloaded html5ever v0.40.1
+2026-12-31T00:02:55.0771186Z   Downloaded tendril v0.5.1
+2026-12-31T00:02:55.0895636Z   Downloaded typenum v1.20.1
+2026-12-31T00:02:55.1060474Z   Downloaded dom_query v0.30.1
+2026-12-31T00:02:55.1547276Z   Downloaded http v1.6.0
+2026-12-31T00:02:55.1777363Z   Downloaded yoke-derive v0.8.4
+2026-12-31T00:02:55.1844137Z   Downloaded derive_more-impl v2.1.1
+2026-12-31T00:02:55.2185033Z   Downloaded dirs v7.0.0
+2026-12-31T00:02:55.2268921Z   Downloaded unicode-segmentation v1.14.0
+2026-12-31T00:02:55.2400619Z   Downloaded typeid v1.0.3
+2026-12-31T00:02:55.2485071Z   Downloaded utf8_iter v1.1.0
+2026-12-31T00:02:55.2586820Z   Downloaded tauri-codegen v2.8.1
+2026-12-31T00:02:55.2696283Z   Downloaded toml_writer v1.2.0+spec-1.1.0
+2026-12-31T00:02:55.2776207Z   Downloaded webpki-roots v1.0.12
+2026-12-31T00:02:55.9108060Z   Downloaded url v2.5.9
+2026-12-31T00:02:55.9640944Z   Downloaded subtle v2.6.1
+2026-12-31T00:02:55.9710559Z   Downloaded windows-implement v0.60.2
+2026-12-31T00:02:55.9778677Z   Downloaded serialize-to-javascript-impl v0.1.2
+2026-12-31T00:02:55.9846294Z   Downloaded byteorder v1.5.1
+2026-12-31T00:02:55.9941671Z   Downloaded num-conv v0.2.2
+2026-12-31T00:02:56.0000137Z   Downloaded phf_generator v0.14.0
+2026-12-31T00:02:56.0078598Z   Downloaded servo_arc v0.5.0
+2026-12-31T00:02:56.0136566Z   Downloaded rustc_version v0.4.1
+2026-12-31T00:02:56.0216809Z   Downloaded zeroize_derive v1.5.0
+2026-12-31T00:02:56.0279928Z   Downloaded web-time v1.1.0
+2026-12-31T00:02:56.0370069Z   Downloaded winreg v0.56.0
+2026-12-31T00:02:56.0625848Z   Downloaded phf_codegen v0.14.0
+2026-12-31T00:02:56.0687834Z   Downloaded powerfmt v0.2.1
+2026-12-31T00:02:56.0783870Z   Downloaded raw-window-handle v0.6.2
+2026-12-31T00:02:56.0908140Z   Downloaded regex v1.13.2
+2026-12-31T00:02:56.1283415Z   Downloaded utf8-zero v0.8.1
+2026-12-31T00:02:56.1383600Z   Downloaded zeroize v1.9.2
+2026-12-31T00:02:56.1486835Z   Downloaded keyboard-types v0.8.3
+2026-12-31T00:02:56.1685932Z   Downloaded sha2 v0.11.3
+2026-12-31T00:02:56.1977232Z   Downloaded option-ext v0.2.0
+2026-12-31T00:02:56.2037089Z   Downloaded winapi-util v0.1.11
+2026-12-31T00:02:56.2130117Z   Downloaded schemars v0.8.22
+2026-12-31T00:02:56.3207541Z   Downloaded bitflags v2.13.3
+2026-12-31T00:02:56.3536925Z   Downloaded proc-macro2 v1.0.113
+2026-12-31T00:02:56.3739372Z   Downloaded windows-link v0.101.0
+2026-12-31T00:02:56.3795158Z   Downloaded autocfg v1.5.2
+2026-12-31T00:02:56.3909059Z   Downloaded bit-set v0.11.1
+2026-12-31T00:02:56.3998881Z   Downloaded tauri-build v2.8.1
+2026-12-31T00:02:56.4100421Z   Downloaded wry v0.58.2
+2026-12-31T00:02:56.4629412Z   Downloaded icu_properties_data v2.4.0
+2026-12-31T00:02:56.5420108Z   Downloaded serde_json v1.0.157
+2026-12-31T00:02:56.5952527Z   Downloaded serde_with v3.25.0
+2026-12-31T00:02:57.2088253Z   Downloaded static_vcruntime v3.0.0
+2026-12-31T00:02:57.2169704Z   Downloaded ed25519-dalek v3.0.0
+2026-12-31T00:02:57.2367234Z   Downloaded brotli-decompressor v6.4.2
+2026-12-31T00:02:57.2738873Z   Downloaded string_cache v0.11.0
+2026-12-31T00:02:57.2845809Z   Downloaded alloc-no-stdlib v3.0.0
+2026-12-31T00:02:57.2970940Z   Downloaded regex-syntax v0.8.12
+2026-12-31T00:02:57.3279419Z   Downloaded crossbeam-channel v0.5.17
+2026-12-31T00:02:57.3568167Z   Downloaded vswhom v0.1.0
+2026-12-31T00:02:57.3646070Z   Downloaded winnow v1.0.5
+2026-12-31T00:02:57.4280304Z   Downloaded quick-xml v0.43.0
+2026-12-31T00:02:57.4592705Z   Downloaded windows-link v0.2.1
+2026-12-31T00:02:57.4653422Z   Downloaded zmij v1.0.23
+2026-12-31T00:02:57.4774431Z   Downloaded syn v3.0.12
+2026-12-31T00:02:57.5457345Z   Downloaded syn v2.0.119
+2026-12-31T00:02:57.6085951Z   Downloaded zerotrie v0.2.5
+2026-12-31T00:02:57.6345235Z   Downloaded windows-collections v0.3.2
+2026-12-31T00:02:57.6415470Z   Downloaded bytes v1.12.2
+2026-12-31T00:02:57.6654856Z   Downloaded tao v0.38.0
+2026-12-31T00:02:57.7334122Z   Downloaded icu_normalizer v2.4.0
+2026-12-31T00:02:57.7688025Z   Downloaded vswhom-sys v0.1.3
+2026-12-31T00:02:57.7790586Z   Downloaded walkdir v2.5.1
+2026-12-31T00:02:57.7922599Z   Downloaded windows-future v0.3.2
+2026-12-31T00:02:57.8033864Z   Downloaded web_atoms v0.3.0
+2026-12-31T00:02:57.8100298Z   Downloaded rustls v0.23.49
+2026-12-31T00:02:57.9521369Z   Downloaded selectors v0.41.0
+2026-12-31T00:02:57.9666458Z   Downloaded regex-automata v0.4.19
+2026-12-31T00:02:58.5725288Z   Downloaded tempfile v3.27.0
+2026-12-31T00:02:58.5909209Z   Downloaded windows-threading v0.2.1
+2026-12-31T00:02:58.5985119Z   Downloaded zerofrom-derive v0.1.8
+2026-12-31T00:02:58.6051289Z   Downloaded alloc-stdlib v0.3.0
+2026-12-31T00:02:58.6151945Z   Downloaded block-buffer v0.12.3
+2026-12-31T00:02:58.6228328Z   Downloaded libc v0.2.192
+2026-12-31T00:02:58.9133232Z   Downloaded windows-targets v0.52.6
+2026-12-31T00:02:58.9190456Z   Downloaded zerovec-derive v0.11.7
+2026-12-31T00:02:58.9319719Z   Downloaded windows-interface v0.59.3
+2026-12-31T00:02:58.9392418Z   Downloaded windows-result v0.4.1
+2026-12-31T00:02:58.9517612Z   Downloaded zerofrom v0.1.8
+2026-12-31T00:02:58.9579118Z   Downloaded winreg v0.55.0
+2026-12-31T00:02:58.9794320Z   Downloaded adler32furious v0.1.2
+2026-12-31T00:02:58.9884813Z   Downloaded flate2 v1.2.0
+2026-12-31T00:02:59.0303475Z   Downloaded writeable v0.6.4
+2026-12-31T00:02:59.0459028Z   Downloaded bit-vec v0.10.2
+2026-12-31T00:02:59.0547158Z   Downloaded camino v1.2.6
+2026-12-31T00:02:59.0638728Z   Downloaded windows-core v0.62.2
+2026-12-31T00:02:59.0938627Z   Downloaded yoke v0.8.4
+2026-12-31T00:02:59.1077306Z   Downloaded anyhow v1.0.105
+2026-12-31T00:02:59.1433241Z   Downloaded tauri-plugin-dialog v2.9.0
+2026-12-31T00:02:59.1700470Z   Downloaded ring v0.17.14
+2026-12-31T00:02:59.9753208Z   Downloaded zerovec v0.11.9
+2026-12-31T00:03:00.0232212Z   Downloaded base64 v0.23.1
+2026-12-31T00:03:00.0449832Z   Downloaded time v0.3.55
+2026-12-31T00:03:00.1498596Z   Downloaded aho-corasick v1.1.5
+2026-12-31T00:03:00.1827590Z   Downloaded zlib-rs v0.6.10
+2026-12-31T00:03:00.2185722Z   Downloaded zip v9.9.0
+2026-12-31T00:03:00.2603683Z   Downloaded windows-sys v0.101.0
+2026-12-31T00:03:00.5044265Z   Downloaded windows-sys v0.61.2
+2026-12-31T00:03:01.5734960Z   Downloaded tokio v1.55.1
+2026-12-31T00:03:01.8988590Z   Downloaded window-vibrancy v0.8.1
+2026-12-31T00:03:01.9298308Z   Downloaded brotli v9.1.6
+2026-12-31T00:03:01.9921785Z   Downloaded windows-sys v0.59.0
+2026-12-31T00:03:02.2540200Z   Downloaded windows-strings v0.5.1
+2026-12-31T00:03:02.2667204Z   Downloaded webview2-com-sys v0.39.1
+2026-12-31T00:03:02.3653905Z   Downloaded windows v0.62.2
+2026-12-31T00:03:04.8328272Z    Compiling proc-macro2 v1.0.113
+2026-12-31T00:03:04.8329399Z    Compiling quote v1.0.47
+2026-12-31T00:03:04.8329888Z    Compiling unicode-ident v1.0.27
+2026-12-31T00:03:04.8330867Z    Compiling windows-link v0.2.1
+2026-12-31T00:03:04.8934975Z    Compiling cfg-if v1.0.5
+2026-12-31T00:03:04.9646976Z    Compiling serde_core v1.0.228
+2026-12-31T00:03:04.9655197Z    Compiling smallvec v1.16.7
+2026-12-31T00:03:05.1956519Z    Compiling memchr v2.8.4
+2026-12-31T00:03:05.2455294Z    Compiling writeable v0.6.4
+2026-12-31T00:03:05.4987917Z    Compiling litemap v0.8.3
+2026-12-31T00:03:05.6764516Z    Compiling itoa v1.0.19
+2026-12-31T00:03:05.8728431Z    Compiling siphasher v1.0.6
+2026-12-31T00:03:06.1307042Z    Compiling utf_types v1.0.0
+2026-12-31T00:03:06.2244564Z    Compiling phf_shared v0.14.0
+2026-12-31T00:03:06.4279146Z    Compiling utf8_iter v1.1.0
+2026-12-31T00:03:06.5636175Z    Compiling stable_deref_trait v1.2.1
+2026-12-31T00:03:06.6484789Z    Compiling icu_normalizer_data v2.4.0
+2026-12-31T00:03:06.8671508Z    Compiling syn v2.0.119
+2026-12-31T00:03:06.9712212Z    Compiling syn v3.0.12
+2026-12-31T00:03:07.1814864Z    Compiling fastrand v2.5.0
+2026-12-31T00:03:07.3469057Z    Compiling icu_properties_data v2.4.0
+2026-12-31T00:03:07.5861555Z    Compiling phf_generator v0.14.0
+2026-12-31T00:03:08.1064930Z    Compiling zmij v1.0.23
+2026-12-31T00:03:08.8291978Z    Compiling thiserror v2.0.27
+2026-12-31T00:03:09.5516662Z    Compiling log v0.4.35
+2026-12-31T00:03:09.7881822Z    Compiling serde v1.0.228
+2026-12-31T00:03:10.1946919Z    Compiling semver v1.0.28
+2026-12-31T00:03:10.6590895Z    Compiling parking_lot_core v0.9.12
+2026-12-31T00:03:10.9335660Z    Compiling num-conv v0.2.2
+2026-12-31T00:03:11.1335613Z    Compiling time-core v0.1.9
+2026-12-31T00:03:11.3903771Z    Compiling ident_case v1.0.1
+2026-12-31T00:03:11.4846182Z    Compiling deranged v0.5.9
+2026-12-31T00:03:12.5418743Z    Compiling synstructure v0.14.0
+2026-12-31T00:03:13.0991516Z    Compiling winnow v1.0.5
+2026-12-31T00:03:13.4004076Z    Compiling getrandom v0.4.4
+2026-12-31T00:03:13.6354026Z    Compiling powerfmt v0.2.1
+2026-12-31T00:03:13.6725610Z    Compiling scopeguard v1.2.0
+2026-12-31T00:03:13.7584088Z    Compiling strsim v0.11.1
+2026-12-31T00:03:13.8330178Z    Compiling typeid v1.0.3
+2026-12-31T00:03:13.9729911Z    Compiling serde_derive v1.0.228
+2026-12-31T00:03:14.1033347Z    Compiling phf_macros v0.14.0
+2026-12-31T00:03:14.2629781Z    Compiling darling_core v0.24.1
+2026-12-31T00:03:14.6887475Z    Compiling zerofrom-derive v0.1.8
+2026-12-31T00:03:15.0894084Z    Compiling yoke-derive v0.8.4
+2026-12-31T00:03:16.6500537Z    Compiling zerofrom v0.1.8
+2026-12-31T00:03:16.7203608Z    Compiling zerovec-derive v0.11.7
+2026-12-31T00:03:16.7879650Z    Compiling displaydoc v0.2.7
+2026-12-31T00:03:17.7756532Z    Compiling yoke v0.8.4
+2026-12-31T00:03:18.0130659Z    Compiling thiserror-impl v2.0.27
+2026-12-31T00:03:18.3078551Z    Compiling zerovec v0.11.9
+2026-12-31T00:03:19.1765436Z    Compiling tinystr v0.8.5
+2026-12-31T00:03:19.2056074Z    Compiling potential_utf v0.1.6
+2026-12-31T00:03:19.3925843Z    Compiling icu_locale_core v2.4.0
+2026-12-31T00:03:19.4324297Z    Compiling zerotrie v0.2.5
+2026-12-31T00:03:19.4348804Z    Compiling lock_api v0.4.14
+2026-12-31T00:03:19.7400543Z    Compiling toml_parser v1.1.7+spec-1.1.0
+2026-12-31T00:03:20.0461541Z    Compiling erased-serde v0.4.12
+2026-12-31T00:03:20.3653905Z    Compiling toml_writer v1.2.0+spec-1.1.0
+2026-12-31T00:03:20.4208520Z    Compiling bytes v1.12.2
+2026-12-31T00:03:20.6372610Z    Compiling hashbrown v0.17.2
+2026-12-31T00:03:21.0392807Z    Compiling equivalent v1.0.3
+2026-12-31T00:03:21.1840427Z    Compiling icu_provider v2.4.0
+2026-12-31T00:03:21.4684011Z    Compiling indexmap v2.15.0
+2026-12-31T00:03:21.5502481Z    Compiling parking_lot v0.12.5
+2026-12-31T00:03:21.7639728Z    Compiling icu_collections v2.4.0
+2026-12-31T00:03:21.7689932Z    Compiling darling_macro v0.24.1
+2026-12-31T00:03:22.2916657Z    Compiling aho-corasick v1.1.5
+2026-12-31T00:03:22.3548042Z    Compiling fnv v1.0.7
+2026-12-31T00:03:22.3970893Z    Compiling regex-syntax v0.8.12
+2026-12-31T00:03:22.4319002Z    Compiling base64 v0.23.1
+2026-12-31T00:03:22.7203893Z    Compiling web-time v1.1.0
+2026-12-31T00:03:22.7815083Z    Compiling new_debug_unreachable v1.0.6
+2026-12-31T00:03:22.8377592Z    Compiling darling v0.24.1
+2026-12-31T00:03:22.9085808Z    Compiling http v1.6.0
+2026-12-31T00:03:23.1963270Z    Compiling phf v0.14.0
+2026-12-31T00:03:23.3697175Z    Compiling string_cache_codegen v0.11.2
+2026-12-31T00:03:23.9335682Z    Compiling phf_codegen v0.14.0
+2026-12-31T00:03:24.0611335Z    Compiling windows-sys v0.61.2
+2026-12-31T00:03:24.7063827Z    Compiling alloc-no-stdlib v3.0.0
+2026-12-31T00:03:24.8222437Z    Compiling regex-automata v0.4.19
+2026-12-31T00:03:26.3031604Z    Compiling dunce v1.0.5
+2026-12-31T00:03:26.5392043Z    Compiling serde_json v1.0.157
+2026-12-31T00:03:26.8304573Z    Compiling precomputed-hash v0.1.1
+2026-12-31T00:03:26.9198750Z    Compiling alloc-stdlib v0.3.0
+2026-12-31T00:03:27.0627150Z    Compiling web_atoms v0.3.0
+2026-12-31T00:03:27.6418955Z    Compiling serde_with_macros v3.25.0
+2026-12-31T00:03:27.7529760Z    Compiling regex v1.13.2
+2026-12-31T00:03:28.4772978Z    Compiling icu_normalizer v2.4.0
+2026-12-31T00:03:29.1309654Z    Compiling icu_properties v2.4.0
+2026-12-31T00:03:29.2308549Z    Compiling quick-xml v0.43.0
+2026-12-31T00:03:29.5286366Z    Compiling anyhow v1.0.105
+2026-12-31T00:03:31.8927490Z    Compiling idna_adapter v1.2.2
+2026-12-31T00:03:32.0439859Z    Compiling brotli-decompressor v6.4.2
+2026-12-31T00:03:32.5233799Z    Compiling string_cache v0.11.0
+2026-12-31T00:03:32.8886330Z    Compiling serde_spanned v1.1.3
+2026-12-31T00:03:33.0433116Z    Compiling toml_datetime v1.1.3+spec-1.1.0
+2026-12-31T00:03:33.5358518Z    Compiling percent-encoding v2.3.2
+2026-12-31T00:03:33.6824722Z    Compiling bitflags v2.13.3
+2026-12-31T00:03:33.7603523Z    Compiling dtoa v1.0.11
+2026-12-31T00:03:33.8799775Z    Compiling autocfg v1.5.2
+2026-12-31T00:03:33.9374530Z    Compiling dtoa-short v0.3.5
+2026-12-31T00:03:34.0883546Z    Compiling form_urlencoded v1.2.3
+2026-12-31T00:03:34.3278191Z    Compiling brotli v9.1.6
+2026-12-31T00:03:34.4170357Z    Compiling indexmap v1.9.3
+2026-12-31T00:03:34.7856063Z    Compiling toml v1.2.3+spec-1.1.0
+2026-12-31T00:03:34.8374334Z    Compiling idna v1.1.0
+2026-12-31T00:03:35.8233076Z    Compiling tendril v0.5.1
+2026-12-31T00:03:36.3411188Z    Compiling uuid v1.30.0
+2026-12-31T00:03:36.5510760Z    Compiling cssparser-macros v0.7.1
+2026-12-31T00:03:37.0400597Z    Compiling derive_more-impl v2.1.1
+2026-12-31T00:03:37.0668217Z    Compiling glob v0.3.4
+2026-12-31T00:03:37.8442151Z    Compiling ctor v1.0.15
+2026-12-31T00:03:37.9891931Z    Compiling camino v1.2.6
+2026-12-31T00:03:38.4293503Z    Compiling cssparser v0.38.0
+2026-12-31T00:03:38.5089496Z    Compiling derive_more v2.1.1
+2026-12-31T00:03:38.6652492Z    Compiling markup5ever v0.40.0
+2026-12-31T00:03:38.6768435Z    Compiling url v2.5.9
+2026-12-31T00:03:39.1004848Z    Compiling winapi-util v0.1.11
+2026-12-31T00:03:39.4070337Z    Compiling serde_derive_internals v0.29.1
+2026-12-31T00:03:39.4880706Z    Compiling servo_arc v0.5.0
+2026-12-31T00:03:39.7183414Z    Compiling rustc-hash v2.1.5
+2026-12-31T00:03:39.8567938Z    Compiling bit-vec v0.10.2
+2026-12-31T00:03:39.9828707Z    Compiling schemars v0.8.22
+2026-12-31T00:03:40.1629058Z    Compiling hashbrown v0.12.3
+2026-12-31T00:03:40.2583142Z    Compiling bit-set v0.11.1
+2026-12-31T00:03:40.3782353Z    Compiling selectors v0.41.0
+2026-12-31T00:03:40.4455615Z    Compiling same-file v1.0.6
+2026-12-31T00:03:40.6089670Z    Compiling html5ever v0.40.1
+2026-12-31T00:03:40.7915724Z    Compiling schemars_derive v0.8.22
+2026-12-31T00:03:41.8268377Z    Compiling cfb v0.14.0
+2026-12-31T00:03:41.8361286Z    Compiling jsonptr v0.8.2
+2026-12-31T00:03:42.6679812Z    Compiling time v0.3.55
+2026-12-31T00:03:42.8230619Z    Compiling cargo-platform v0.3.5
+2026-12-31T00:03:42.9683000Z    Compiling dyn-clone v1.0.20
+2026-12-31T00:03:43.1247082Z    Compiling foldhash v0.2.0
+2026-12-31T00:03:43.1327127Z    Compiling tauri-utils v2.11.1
+2026-12-31T00:03:43.3406823Z    Compiling dom_query v0.30.1
+2026-12-31T00:03:43.3589865Z    Compiling cargo_metadata v0.23.1
+2026-12-31T00:03:45.4062038Z    Compiling infer v0.22.0
+2026-12-31T00:03:45.6142709Z    Compiling plist v1.11.1
+2026-12-31T00:03:45.7768278Z    Compiling serde-untagged v0.1.9
+2026-12-31T00:03:45.9575279Z    Compiling json-patch v5.0.0
+2026-12-31T00:03:46.1064550Z    Compiling walkdir v2.5.1
+2026-12-31T00:03:46.7785123Z    Compiling urlpattern v0.6.0
+2026-12-31T00:03:47.2561491Z    Compiling serde_with v3.25.0
+2026-12-31T00:03:47.3147530Z    Compiling find-msvc-tools v0.1.18
+2026-12-31T00:03:47.8269668Z    Compiling shlex v2.0.1
+2026-12-31T00:03:48.0842322Z    Compiling cc v1.16.0
+2026-12-31T00:03:51.1339454Z    Compiling windows-implement v0.60.2
+2026-12-31T00:03:51.5291091Z    Compiling windows-interface v0.59.3
+2026-12-31T00:03:52.3359410Z    Compiling windows-result v0.4.1
+2026-12-31T00:03:52.7067399Z    Compiling windows-strings v0.5.1
+2026-12-31T00:03:52.7672979Z    Compiling libc v0.2.192
+2026-12-31T00:03:53.2886643Z    Compiling windows-core v0.62.2
+2026-12-31T00:03:54.1388662Z    Compiling typenum v1.20.1
+2026-12-31T00:03:55.6142045Z    Compiling hybrid-array v0.4.16
+2026-12-31T00:03:55.6643066Z    Compiling crc32fast v1.5.6
+2026-12-31T00:03:57.9012583Z    Compiling windows-threading v0.2.1
+2026-12-31T00:03:58.0342938Z    Compiling simd-adler32 v0.3.10
+2026-12-31T00:03:58.6712459Z    Compiling cpufeatures v0.3.2
+2026-12-31T00:03:59.6461247Z    Compiling windows-future v0.3.2
+2026-12-31T00:04:00.8410424Z    Compiling block-buffer v0.12.3
+2026-12-31T00:04:01.1982001Z    Compiling crypto-common v0.2.2
+2026-12-31T00:04:01.5206777Z    Compiling windows-collections v0.3.2
+2026-12-31T00:04:02.4364296Z    Compiling windows-numerics v0.3.1
+2026-12-31T00:04:02.6918508Z    Compiling time-macros v0.2.32
+2026-12-31T00:04:03.3504552Z    Compiling adler2 v2.0.1
+2026-12-31T00:04:03.5489852Z    Compiling heck v0.5.0
+2026-12-31T00:04:03.6265597Z    Compiling const-oid v0.10.3
+2026-12-31T00:04:03.8204359Z    Compiling windows v0.62.2
+2026-12-31T00:04:03.9407771Z    Compiling digest v0.11.3
+2026-12-31T00:04:04.1376280Z    Compiling tauri-plugin v2.8.1
+2026-12-31T00:04:07.0425459Z    Compiling webview2-com-sys v0.39.1
+2026-12-31T00:04:07.5202510Z    Compiling zeroize_derive v1.5.0
+2026-12-31T00:04:08.2984686Z    Compiling rustc_version v0.4.1
+2026-12-31T00:04:08.6392337Z    Compiling raw-window-handle v0.6.2
+2026-12-31T00:04:08.9546015Z    Compiling windows-link v0.101.0
+2026-12-31T00:04:09.0079277Z    Compiling version_check v0.9.5
+2026-12-31T00:04:09.0538045Z    Compiling crossbeam-utils v0.8.23
+2026-12-31T00:04:09.3764257Z    Compiling cookie v0.18.4
+2026-12-31T00:04:09.4189546Z    Compiling windows-sys v0.101.0
+2026-12-31T00:04:09.5987197Z    Compiling zeroize v1.9.2
+2026-12-31T00:04:11.3605520Z    Compiling miniz_oxide v0.9.1
+2026-12-31T00:04:12.2678966Z    Compiling dpi v0.1.2
+2026-12-31T00:04:12.7293887Z    Compiling option-ext v0.2.0
+2026-12-31T00:04:12.8049511Z    Compiling dirs-sys v0.5.0
+2026-12-31T00:04:13.3753374Z    Compiling flate2 v1.2.0
+2026-12-31T00:04:14.2014352Z    Compiling sha2 v0.11.3
+2026-12-31T00:04:14.7345115Z    Compiling miniz_oxide v0.8.9
+2026-12-31T00:04:14.9826170Z    Compiling tauri v2.13.1
+2026-12-31T00:04:15.6373086Z    Compiling fdeflate v0.3.7
+2026-12-31T00:04:16.3130456Z    Compiling vswhom-sys v0.1.3
+2026-12-31T00:04:16.7835147Z    Compiling webview2-com-macros v0.8.1
+2026-12-31T00:04:17.7170149Z    Compiling windows-version v0.1.7
+2026-12-31T00:04:18.4729551Z    Compiling png v0.18.1
+2026-12-31T00:04:20.6567641Z    Compiling crossbeam-channel v0.5.17
+2026-12-31T00:04:22.4954458Z    Compiling dirs v7.0.0
+2026-12-31T00:04:24.4524661Z    Compiling tauri-runtime v2.13.1
+2026-12-31T00:04:24.6299571Z    Compiling wry v0.58.2
+2026-12-31T00:04:24.6729634Z    Compiling byteorder v1.5.1
+2026-12-31T00:04:24.8661210Z    Compiling rustversion v1.0.23
+2026-12-31T00:04:24.9605816Z    Compiling ico v0.6.0
+2026-12-31T00:04:25.4684824Z    Compiling ring v0.17.14
+2026-12-31T00:04:25.7749868Z    Compiling unicode-segmentation v1.14.0
+2026-12-31T00:04:26.1470813Z    Compiling tauri-runtime-wry v2.14.0
+2026-12-31T00:04:26.3747947Z    Compiling getrandom v0.3.4
+2026-12-31T00:04:26.4678558Z    Compiling muda v0.22.3
+2026-12-31T00:04:26.7893476Z    Compiling vswhom v0.1.0
+2026-12-31T00:04:27.6232210Z    Compiling tauri-codegen v2.8.1
+2026-12-31T00:04:29.3995825Z    Compiling keyboard-types v0.8.3
+2026-12-31T00:04:30.4257013Z    Compiling tauri-plugin-fs v2.8.0
+2026-12-31T00:04:30.8276733Z    Compiling winreg v0.56.0
+2026-12-31T00:04:31.2423827Z    Compiling serialize-to-javascript-impl v0.1.2
+2026-12-31T00:04:31.8339285Z    Compiling subtle v2.6.1
+2026-12-31T00:04:32.0309076Z    Compiling windows_x86_64_msvc v0.52.6
+2026-12-31T00:04:32.3078936Z    Compiling pin-project-lite v0.2.19
+2026-12-31T00:04:32.3988213Z    Compiling tokio v1.55.1
+2026-12-31T00:04:32.4720638Z    Compiling serialize-to-javascript v0.1.2
+2026-12-31T00:04:32.6332363Z    Compiling embed-resource v3.0.12
+2026-12-31T00:04:36.6497865Z    Compiling tauri-macros v2.8.1
+2026-12-31T00:04:39.3833367Z    Compiling constant_time_eq v0.6.2
+2026-12-31T00:04:39.9706402Z    Compiling window-vibrancy v0.8.1
+2026-12-31T00:04:40.2134650Z    Compiling rustls-pki-types v1.16.0
+2026-12-31T00:04:40.7332129Z    Compiling curve25519-dalek v5.1.1
+2026-12-31T00:04:41.0039064Z    Compiling serde_repr v0.1.21
+2026-12-31T00:04:41.1123582Z    Compiling getrandom v0.2.17
+2026-12-31T00:04:41.3527469Z    Compiling mime v0.3.18
+2026-12-31T00:04:41.5928945Z    Compiling untrusted v0.9.0
+2026-12-31T00:04:41.7013400Z    Compiling httparse v1.10.1
+2026-12-31T00:04:41.7813569Z    Compiling once_cell v1.21.4
+2026-12-31T00:04:42.1925002Z    Compiling tauri-winres v0.3.7
+2026-12-31T00:04:42.2868750Z    Compiling tauri-plugin-opener v2.7.3
+2026-12-31T00:04:42.6098139Z    Compiling tauri-plugin-dialog v2.9.0
+2026-12-31T00:04:44.0512871Z    Compiling cargo_toml v1.0.1
+2026-12-31T00:04:44.5043654Z    Compiling curve25519-dalek-derive v0.1.1
+2026-12-31T00:04:45.2896063Z    Compiling static_vcruntime v3.0.0
+2026-12-31T00:04:45.3847672Z    Compiling rustls v0.23.49
+2026-12-31T00:04:45.6134319Z    Compiling zlib-rs v0.6.10
+2026-12-31T00:04:46.3966955Z    Compiling signature v3.0.0
+2026-12-31T00:04:46.5000382Z    Compiling rfd v0.18.0
+2026-12-31T00:04:46.7973411Z    Compiling ed25519 v3.0.0
+2026-12-31T00:04:46.9994208Z    Compiling tauri-build v2.8.1
+2026-12-31T00:04:48.9334110Z    Compiling tao v0.38.0
+2026-12-31T00:04:53.6488213Z    Compiling webview2-com v0.39.1
+2026-12-31T00:04:53.9066598Z    Compiling rustls-webpki v0.103.17
+2026-12-31T00:04:54.9883667Z    Compiling windows-targets v0.52.6
+2026-12-31T00:04:55.6003066Z    Compiling typed-path v0.13.0
+2026-12-31T00:04:56.3044385Z    Compiling tempfile v3.27.0
+2026-12-31T00:04:57.8117492Z    Compiling zip v9.9.0
+2026-12-31T00:05:00.8797945Z    Compiling ureq-proto v0.7.3
+2026-12-31T00:05:02.1261101Z    Compiling windows-sys v0.59.0
+2026-12-31T00:05:03.0646640Z    Compiling ed25519-dalek v3.0.0
+2026-12-31T00:05:03.4271376Z    Compiling dreamhub-windows v0.90.0 (D:\a\DreamHub\DreamHub\hybrid\native)
+2026-12-31T00:05:06.3880370Z    Compiling webpki-roots v1.0.12
+2026-12-31T00:05:06.5439460Z    Compiling open v5.4.5
+2026-12-31T00:05:06.9291609Z    Compiling utf8-zero v0.8.1
+2026-12-31T00:05:07.1579940Z    Compiling hex v0.4.3
+2026-12-31T00:05:07.4630955Z    Compiling animyou-distribution-core v0.1.0 (D:\a\DreamHub\DreamHub\hybrid\core)
+2026-12-31T00:05:07.4810342Z    Compiling ureq v3.5.1
+2026-12-31T00:05:13.7404602Z    Compiling winreg v0.55.0
+2026-12-31T00:05:28.9168969Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 41s
+2026-12-31T00:05:29.0468356Z      Running tests\windows_shell.rs (hybrid\native\target\debug\build\dreamhub-windows/9210e979cf83ba39\out\windows_shell-9210e979cf83ba39.exe)
+2026-12-31T00:05:29.0663785Z 
+2026-12-31T00:05:29.0664436Z running 1 test
+2026-12-31T00:05:29.1387473Z shortcut qualification: expected tag="Animyou DreamHub managed: bitmap", description="Animyou DreamHub managed: bitmap", resolved=Ok(Some("C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq\\versions\\bitmap\\0.0.3\\Bitmap.exe")), store="C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", aliases=["C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1"]
+2026-12-31T00:05:29.1484560Z shortcut qualification: expected tag="Animyou DreamHub managed: bitmap", description="Animyou DreamHub managed: bitmap", resolved=Ok(Some("C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq\\versions\\bitmap\\0.0.3\\Bitmap.exe")), store="C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", aliases=["C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1"]
+2026-12-31T00:05:29.1748461Z shortcut qualification: expected tag="Animyou DreamHub managed: bitmap", description="Animyou DreamHub managed: bitmap", resolved=Ok(Some("C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq\\versions\\bitmap\\0.0.3\\Bitmap.exe")), store="C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", aliases=["C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1"]
+2026-12-31T00:05:29.1847609Z shortcut qualification: expected tag="Animyou DreamHub managed: bitmap", description="Animyou DreamHub managed: bitmap", resolved=Ok(Some("C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq\\versions\\bitmap\\0.0.3\\Bitmap.exe")), store="C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", aliases=["C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1", "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\.tmpRhNOFq", "\\\\?\\C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\TMPRHN~1"]
+2026-12-31T00:05:29.1890135Z test real_shortcut_and_openwith_lifecycle ... ok
+2026-12-31T00:05:29.1891069Z 
+2026-12-31T00:05:29.1891519Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.12s
+2026-12-31T00:05:29.1892063Z 
+2026-12-31T00:05:29.6550124Z ##[group]Run npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis
+2026-12-31T00:05:29.6551133Z npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis
+2026-12-31T00:05:29.6624961Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:05:29.6625844Z env:
+2026-12-31T00:05:29.6626295Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:05:29.6626896Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:05:29.6627426Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:05:29.6628017Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:05:29.6628521Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:05:29.6628963Z   ANIMYOU_FIXTURE_V1: D:\a\_temp\AY-RunV1.exe
+2026-12-31T00:05:29.6629612Z ##[endgroup]
+2026-12-31T00:05:34.3814589Z         Info Looking up installed tauri packages to check mismatched versions...
+2026-12-31T00:05:36.8441339Z    Compiling proc-macro2 v1.0.113
+2026-12-31T00:05:36.8442020Z    Compiling quote v1.0.47
+2026-12-31T00:05:36.8442534Z    Compiling unicode-ident v1.0.27
+2026-12-31T00:05:36.8443113Z    Compiling serde_core v1.0.228
+2026-12-31T00:05:36.9601776Z    Compiling cfg-if v1.0.5
+2026-12-31T00:05:37.0174620Z    Compiling icu_normalizer_data v2.4.0
+2026-12-31T00:05:37.2019550Z    Compiling siphasher v1.0.6
+2026-12-31T00:05:37.3042336Z    Compiling icu_properties_data v2.4.0
+2026-12-31T00:05:37.4655704Z    Compiling phf_shared v0.14.0
+2026-12-31T00:05:37.5086282Z    Compiling stable_deref_trait v1.2.1
+2026-12-31T00:05:37.5855480Z    Compiling zmij v1.0.23
+2026-12-31T00:05:37.8447657Z    Compiling fastrand v2.5.0
+2026-12-31T00:05:37.8893049Z    Compiling thiserror v2.0.27
+2026-12-31T00:05:38.0159568Z    Compiling phf_generator v0.14.0
+2026-12-31T00:05:38.2678496Z    Compiling smallvec v1.16.7
+2026-12-31T00:05:38.5457877Z    Compiling syn v3.0.12
+2026-12-31T00:05:38.5615247Z    Compiling syn v2.0.119
+2026-12-31T00:05:38.6252596Z    Compiling windows-link v0.2.1
+2026-12-31T00:05:39.1159578Z    Compiling memchr v2.8.4
+2026-12-31T00:05:40.0023368Z    Compiling parking_lot_core v0.9.12
+2026-12-31T00:05:40.4283268Z    Compiling typeid v1.0.3
+2026-12-31T00:05:40.7399550Z    Compiling getrandom v0.4.4
+2026-12-31T00:05:40.9957824Z    Compiling serde v1.0.228
+2026-12-31T00:05:41.3860369Z    Compiling semver v1.0.28
+2026-12-31T00:05:41.8971079Z    Compiling time-core v0.1.9
+2026-12-31T00:05:42.1630414Z    Compiling num-conv v0.2.2
+2026-12-31T00:05:42.3580117Z    Compiling ident_case v1.0.1
+2026-12-31T00:05:42.4564314Z    Compiling strsim v0.11.1
+2026-12-31T00:05:42.8526380Z    Compiling utf_types v1.0.0
+2026-12-31T00:05:43.1457288Z    Compiling writeable v0.6.4
+2026-12-31T00:05:43.4306677Z    Compiling synstructure v0.14.0
+2026-12-31T00:05:43.8287943Z    Compiling itoa v1.0.19
+2026-12-31T00:05:44.0307036Z    Compiling erased-serde v0.4.12
+2026-12-31T00:05:44.2297290Z    Compiling litemap v0.8.3
+2026-12-31T00:05:44.4282533Z    Compiling darling_core v0.24.1
+2026-12-31T00:05:44.4687746Z    Compiling utf8_iter v1.1.0
+2026-12-31T00:05:44.6993801Z    Compiling new_debug_unreachable v1.0.6
+2026-12-31T00:05:44.7544436Z    Compiling scopeguard v1.2.0
+2026-12-31T00:05:44.8374133Z    Compiling anyhow v1.0.105
+2026-12-31T00:05:45.1882455Z    Compiling lock_api v0.4.14
+2026-12-31T00:05:45.6853284Z    Compiling serde_derive v1.0.228
+2026-12-31T00:05:45.7682903Z    Compiling phf_macros v0.14.0
+2026-12-31T00:05:46.1176982Z    Compiling zerofrom-derive v0.1.8
+2026-12-31T00:05:46.7718951Z    Compiling yoke-derive v0.8.4
+2026-12-31T00:05:48.0031362Z    Compiling zerovec-derive v0.11.7
+2026-12-31T00:05:48.3627857Z    Compiling displaydoc v0.2.7
+2026-12-31T00:05:49.2174862Z    Compiling zerofrom v0.1.8
+2026-12-31T00:05:49.3351818Z    Compiling thiserror-impl v2.0.27
+2026-12-31T00:05:49.3787301Z    Compiling yoke v0.8.4
+2026-12-31T00:05:49.6040466Z    Compiling zerovec v0.11.9
+2026-12-31T00:05:49.6255509Z    Compiling zerotrie v0.2.5
+2026-12-31T00:05:50.0040019Z    Compiling darling_macro v0.24.1
+2026-12-31T00:05:50.4937601Z    Compiling tinystr v0.8.5
+2026-12-31T00:05:50.5380001Z    Compiling potential_utf v0.1.6
+2026-12-31T00:05:50.6899650Z    Compiling icu_locale_core v2.4.0
+2026-12-31T00:05:50.7172369Z    Compiling icu_collections v2.4.0
+2026-12-31T00:05:51.1545947Z    Compiling darling v0.24.1
+2026-12-31T00:05:51.2290797Z    Compiling phf v0.14.0
+2026-12-31T00:05:51.4080076Z    Compiling windows-sys v0.61.2
+2026-12-31T00:05:51.4849649Z    Compiling string_cache_codegen v0.11.2
+2026-12-31T00:05:51.6423189Z    Compiling phf_codegen v0.14.0
+2026-12-31T00:05:51.8155264Z    Compiling serde_json v1.0.157
+2026-12-31T00:05:52.0360182Z    Compiling icu_provider v2.4.0
+2026-12-31T00:05:52.1064803Z    Compiling precomputed-hash v0.1.1
+2026-12-31T00:05:52.1927965Z    Compiling web_atoms v0.3.0
+2026-12-31T00:05:52.4347110Z    Compiling icu_normalizer v2.4.0
+2026-12-31T00:05:52.6504596Z    Compiling icu_properties v2.4.0
+2026-12-31T00:05:52.9063238Z    Compiling parking_lot v0.12.5
+2026-12-31T00:05:53.1842327Z    Compiling serde_with_macros v3.25.0
+2026-12-31T00:05:53.4104464Z    Compiling winnow v1.0.5
+2026-12-31T00:05:53.9184545Z    Compiling toml_parser v1.1.7+spec-1.1.0
+2026-12-31T00:05:54.6519708Z    Compiling idna_adapter v1.2.2
+2026-12-31T00:05:54.7815055Z    Compiling string_cache v0.11.0
+2026-12-31T00:05:55.0263286Z    Compiling toml_datetime v1.1.3+spec-1.1.0
+2026-12-31T00:05:55.4073991Z    Compiling serde_spanned v1.1.3
+2026-12-31T00:05:55.5486202Z    Compiling autocfg v1.5.2
+2026-12-31T00:05:56.0686709Z    Compiling toml_writer v1.2.0+spec-1.1.0
+2026-12-31T00:05:56.3066695Z    Compiling log v0.4.35
+2026-12-31T00:05:56.4282886Z    Compiling bitflags v2.13.3
+2026-12-31T00:05:56.5399698Z    Compiling dtoa v1.0.11
+2026-12-31T00:05:56.5820561Z    Compiling percent-encoding v2.3.2
+2026-12-31T00:05:56.6922890Z    Compiling dtoa-short v0.3.5
+2026-12-31T00:05:56.7456349Z    Compiling form_urlencoded v1.2.3
+2026-12-31T00:05:56.7871939Z    Compiling toml v1.2.3+spec-1.1.0
+2026-12-31T00:05:56.8197308Z    Compiling indexmap v1.9.3
+2026-12-31T00:05:57.0450435Z    Compiling uuid v1.30.0
+2026-12-31T00:05:57.1693723Z    Compiling idna v1.1.0
+2026-12-31T00:05:57.7733296Z    Compiling cssparser-macros v0.7.1
+2026-12-31T00:05:58.0617905Z    Compiling derive_more-impl v2.1.1
+2026-12-31T00:05:58.0837783Z    Compiling tendril v0.5.1
+2026-12-31T00:05:58.3398693Z    Compiling aho-corasick v1.1.5
+2026-12-31T00:05:58.5058535Z    Compiling alloc-no-stdlib v3.0.0
+2026-12-31T00:05:58.6165360Z    Compiling camino v1.2.6
+2026-12-31T00:05:58.9190872Z    Compiling regex-syntax v0.8.12
+2026-12-31T00:05:59.5049516Z    Compiling derive_more v2.1.1
+2026-12-31T00:05:59.5574357Z    Compiling alloc-stdlib v0.3.0
+2026-12-31T00:05:59.6693481Z    Compiling markup5ever v0.40.0
+2026-12-31T00:05:59.8563256Z    Compiling cssparser v0.38.0
+2026-12-31T00:05:59.9544426Z    Compiling url v2.5.9
+2026-12-31T00:06:00.9473423Z    Compiling winapi-util v0.1.11
+2026-12-31T00:06:01.0867304Z    Compiling serde_derive_internals v0.29.1
+2026-12-31T00:06:01.0952912Z    Compiling servo_arc v0.5.0
+2026-12-31T00:06:01.1838329Z    Compiling equivalent v1.0.3
+2026-12-31T00:06:01.2540140Z    Compiling hashbrown v0.17.2
+2026-12-31T00:06:01.2678721Z    Compiling deranged v0.5.9
+2026-12-31T00:06:02.1023881Z    Compiling regex-automata v0.4.19
+2026-12-31T00:06:02.7692527Z    Compiling schemars v0.8.22
+2026-12-31T00:06:02.8788852Z    Compiling hashbrown v0.12.3
+2026-12-31T00:06:02.9464952Z    Compiling bit-vec v0.10.2
+2026-12-31T00:06:02.9948750Z    Compiling web-time v1.1.0
+2026-12-31T00:06:03.0968472Z    Compiling fnv v1.0.7
+2026-12-31T00:06:03.1782970Z    Compiling rustc-hash v2.1.5
+2026-12-31T00:06:03.2382042Z    Compiling powerfmt v0.2.1
+2026-12-31T00:06:03.2847034Z    Compiling selectors v0.41.0
+2026-12-31T00:06:03.4254088Z    Compiling time v0.3.55
+2026-12-31T00:06:04.1993192Z    Compiling bit-set v0.11.1
+2026-12-31T00:06:04.3699329Z    Compiling cfb v0.14.0
+2026-12-31T00:06:04.7913383Z    Compiling schemars_derive v0.8.22
+2026-12-31T00:06:05.3778191Z    Compiling regex v1.13.2
+2026-12-31T00:06:05.9641815Z    Compiling indexmap v2.15.0
+2026-12-31T00:06:06.5220779Z    Compiling same-file v1.0.6
+2026-12-31T00:06:06.6614783Z    Compiling html5ever v0.40.1
+2026-12-31T00:06:06.9849968Z    Compiling brotli-decompressor v6.4.2
+2026-12-31T00:06:07.3433792Z    Compiling jsonptr v0.8.2
+2026-12-31T00:06:07.5997492Z    Compiling cargo-platform v0.3.5
+2026-12-31T00:06:07.8599409Z    Compiling quick-xml v0.43.0
+2026-12-31T00:06:07.9087127Z    Compiling foldhash v0.2.0
+2026-12-31T00:06:08.1499693Z    Compiling tauri-utils v2.11.1
+2026-12-31T00:06:08.1953534Z    Compiling dunce v1.0.5
+2026-12-31T00:06:08.3460695Z    Compiling dyn-clone v1.0.20
+2026-12-31T00:06:08.3671587Z    Compiling bytes v1.12.2
+2026-12-31T00:06:08.4623879Z    Compiling base64 v0.23.1
+2026-12-31T00:06:08.9810169Z    Compiling plist v1.11.1
+2026-12-31T00:06:09.3001827Z    Compiling http v1.6.0
+2026-12-31T00:06:09.3585229Z    Compiling brotli v9.1.6
+2026-12-31T00:06:10.2984753Z    Compiling dom_query v0.30.1
+2026-12-31T00:06:10.6723450Z    Compiling cargo_metadata v0.23.1
+2026-12-31T00:06:11.0600923Z    Compiling json-patch v5.0.0
+2026-12-31T00:06:12.0912193Z    Compiling serde-untagged v0.1.9
+2026-12-31T00:06:12.4065520Z    Compiling walkdir v2.5.1
+2026-12-31T00:06:12.6340694Z    Compiling urlpattern v0.6.0
+2026-12-31T00:06:12.8187962Z    Compiling infer v0.22.0
+2026-12-31T00:06:13.7843226Z    Compiling serde_with v3.25.0
+2026-12-31T00:06:14.1021088Z    Compiling glob v0.3.4
+2026-12-31T00:06:14.4660325Z    Compiling ctor v1.0.15
+2026-12-31T00:06:14.5583925Z    Compiling shlex v2.0.1
+2026-12-31T00:06:14.6391106Z    Compiling libc v0.2.192
+2026-12-31T00:06:14.7657220Z    Compiling find-msvc-tools v0.1.18
+2026-12-31T00:06:15.5144932Z    Compiling cc v1.16.0
+2026-12-31T00:06:19.3363892Z    Compiling windows-implement v0.60.2
+2026-12-31T00:06:20.3073329Z    Compiling windows-interface v0.59.3
+2026-12-31T00:06:21.3202474Z    Compiling windows-result v0.4.1
+2026-12-31T00:06:21.9810266Z    Compiling windows-strings v0.5.1
+2026-12-31T00:06:22.3717988Z    Compiling crc32fast v1.5.6
+2026-12-31T00:06:22.6632381Z    Compiling cpufeatures v0.3.2
+2026-12-31T00:06:23.0484879Z    Compiling windows-core v0.62.2
+2026-12-31T00:06:26.2578406Z    Compiling windows-threading v0.2.1
+2026-12-31T00:06:27.4793893Z    Compiling simd-adler32 v0.3.10
+2026-12-31T00:06:27.8940024Z    Compiling windows-future v0.3.2
+2026-12-31T00:06:28.5603757Z    Compiling windows-collections v0.3.2
+2026-12-31T00:06:29.2226819Z    Compiling windows-numerics v0.3.1
+2026-12-31T00:06:29.2561460Z    Compiling time-macros v0.2.32
+2026-12-31T00:06:29.6970466Z    Compiling adler2 v2.0.1
+2026-12-31T00:06:31.2031562Z    Compiling heck v0.5.0
+2026-12-31T00:06:31.8310318Z    Compiling typenum v1.20.1
+2026-12-31T00:06:33.0859199Z    Compiling hybrid-array v0.4.16
+2026-12-31T00:06:33.9166940Z    Compiling windows v0.62.2
+2026-12-31T00:06:38.4266847Z    Compiling tauri-plugin v2.8.1
+2026-12-31T00:06:38.9621163Z    Compiling webview2-com-sys v0.39.1
+2026-12-31T00:06:39.4648174Z    Compiling zeroize_derive v1.5.0
+2026-12-31T00:06:40.2267322Z    Compiling rustc_version v0.4.1
+2026-12-31T00:06:42.6640179Z    Compiling crossbeam-utils v0.8.23
+2026-12-31T00:06:43.0260389Z    Compiling raw-window-handle v0.6.2
+2026-12-31T00:06:43.4967122Z    Compiling version_check v0.9.5
+2026-12-31T00:06:44.0612093Z    Compiling cookie v0.18.4
+2026-12-31T00:06:48.1140132Z    Compiling zeroize v1.9.2
+2026-12-31T00:06:52.5308989Z    Compiling tauri v2.13.1
+2026-12-31T00:06:52.8667438Z    Compiling miniz_oxide v0.9.1
+2026-12-31T00:06:53.9168770Z    Compiling dpi v0.1.2
+2026-12-31T00:06:59.0396100Z    Compiling flate2 v1.2.0
+2026-12-31T00:07:01.2443049Z    Compiling crypto-common v0.2.2
+2026-12-31T00:07:02.7224880Z    Compiling block-buffer v0.12.3
+2026-12-31T00:07:02.8842855Z    Compiling miniz_oxide v0.8.9
+2026-12-31T00:07:03.7268161Z    Compiling fdeflate v0.3.7
+2026-12-31T00:07:04.3132849Z    Compiling vswhom-sys v0.1.3
+2026-12-31T00:07:05.1716502Z    Compiling webview2-com-macros v0.8.1
+2026-12-31T00:07:07.6283454Z    Compiling windows-version v0.1.7
+2026-12-31T00:07:08.8005720Z    Compiling const-oid v0.10.3
+2026-12-31T00:07:09.8422601Z    Compiling digest v0.11.3
+2026-12-31T00:07:12.9282881Z    Compiling png v0.18.1
+2026-12-31T00:07:21.1427152Z    Compiling crossbeam-channel v0.5.17
+2026-12-31T00:07:25.0826329Z    Compiling tauri-runtime v2.13.1
+2026-12-31T00:07:25.3319552Z    Compiling rustversion v1.0.23
+2026-12-31T00:07:25.9015567Z    Compiling webview2-com v0.39.1
+2026-12-31T00:07:27.2571267Z    Compiling windows-link v0.101.0
+2026-12-31T00:07:27.3135200Z    Compiling wry v0.58.2
+2026-12-31T00:07:27.7717664Z    Compiling byteorder v1.5.1
+2026-12-31T00:07:28.0927385Z    Compiling ico v0.6.0
+2026-12-31T00:07:28.8834033Z    Compiling windows-sys v0.101.0
+2026-12-31T00:07:32.0617573Z    Compiling sha2 v0.11.3
+2026-12-31T00:07:35.0430032Z    Compiling ring v0.17.14
+2026-12-31T00:07:35.7689556Z    Compiling muda v0.22.3
+2026-12-31T00:07:36.0478468Z    Compiling tauri-runtime-wry v2.14.0
+2026-12-31T00:07:36.3399086Z    Compiling getrandom v0.3.4
+2026-12-31T00:07:36.7146967Z    Compiling option-ext v0.2.0
+2026-12-31T00:07:36.7943622Z    Compiling unicode-segmentation v1.14.0
+2026-12-31T00:07:38.1643719Z    Compiling tao v0.38.0
+2026-12-31T00:07:40.0046180Z    Compiling dirs-sys v0.5.0
+2026-12-31T00:07:43.0667142Z    Compiling vswhom v0.1.0
+2026-12-31T00:07:43.1837521Z    Compiling tauri-codegen v2.8.1
+2026-12-31T00:07:53.0385053Z    Compiling keyboard-types v0.8.3
+2026-12-31T00:07:54.8252810Z    Compiling tauri-plugin-fs v2.8.0
+2026-12-31T00:07:58.3929604Z    Compiling winreg v0.56.0
+2026-12-31T00:07:58.4196735Z    Compiling serialize-to-javascript-impl v0.1.2
+2026-12-31T00:07:59.4167146Z    Compiling subtle v2.6.1
+2026-12-31T00:07:59.8213762Z    Compiling pin-project-lite v0.2.19
+2026-12-31T00:07:59.8375757Z    Compiling windows_x86_64_msvc v0.52.6
+2026-12-31T00:08:00.0946520Z    Compiling tokio v1.55.1
+2026-12-31T00:08:00.5755043Z    Compiling serialize-to-javascript v0.1.2
+2026-12-31T00:08:00.8936789Z    Compiling embed-resource v3.0.12
+2026-12-31T00:08:11.3374797Z    Compiling constant_time_eq v0.6.2
+2026-12-31T00:08:12.4897836Z    Compiling tauri-macros v2.8.1
+2026-12-31T00:08:16.6325439Z    Compiling dirs v7.0.0
+2026-12-31T00:08:16.9036665Z    Compiling window-vibrancy v0.8.1
+2026-12-31T00:08:16.9284322Z    Compiling rustls-pki-types v1.16.0
+2026-12-31T00:08:17.7696193Z    Compiling curve25519-dalek v5.1.1
+2026-12-31T00:08:18.5308161Z    Compiling getrandom v0.2.17
+2026-12-31T00:08:19.0604361Z    Compiling serde_repr v0.1.21
+2026-12-31T00:08:19.0896959Z    Compiling once_cell v1.21.4
+2026-12-31T00:08:19.8326351Z    Compiling httparse v1.10.1
+2026-12-31T00:08:19.9012496Z    Compiling untrusted v0.9.0
+2026-12-31T00:08:20.3111486Z    Compiling mime v0.3.18
+2026-12-31T00:08:21.9884117Z    Compiling tauri-winres v0.3.7
+2026-12-31T00:08:22.5136188Z    Compiling tauri-plugin-opener v2.7.3
+2026-12-31T00:08:22.5268037Z    Compiling tauri-plugin-dialog v2.9.0
+2026-12-31T00:08:24.3614967Z    Compiling cargo_toml v1.0.1
+2026-12-31T00:08:24.6126337Z    Compiling curve25519-dalek-derive v0.1.1
+2026-12-31T00:08:26.0484015Z    Compiling rustls v0.23.49
+2026-12-31T00:08:26.7325310Z    Compiling rfd v0.18.0
+2026-12-31T00:08:27.5204407Z    Compiling signature v3.0.0
+2026-12-31T00:08:27.8809691Z    Compiling zlib-rs v0.6.10
+2026-12-31T00:08:30.5871973Z    Compiling static_vcruntime v3.0.0
+2026-12-31T00:08:30.9112407Z    Compiling tauri-build v2.8.1
+2026-12-31T00:08:31.8107593Z    Compiling ed25519 v3.0.0
+2026-12-31T00:08:35.5929200Z    Compiling rustls-webpki v0.103.17
+2026-12-31T00:08:36.6428354Z    Compiling windows-targets v0.52.6
+2026-12-31T00:08:39.3798996Z    Compiling typed-path v0.13.0
+2026-12-31T00:08:42.4290165Z    Compiling tempfile v3.27.0
+2026-12-31T00:08:42.5156650Z    Compiling zip v9.9.0
+2026-12-31T00:08:44.0466304Z    Compiling ed25519-dalek v3.0.0
+2026-12-31T00:08:44.5537409Z    Compiling ureq-proto v0.7.3
+2026-12-31T00:08:44.8244741Z    Compiling windows-sys v0.59.0
+2026-12-31T00:08:49.9972550Z    Compiling dreamhub-windows v0.90.0 (D:\a\DreamHub\DreamHub\hybrid\native)
+2026-12-31T00:08:51.3907761Z    Compiling webpki-roots v1.0.12
+2026-12-31T00:08:51.5043402Z    Compiling open v5.4.5
+2026-12-31T00:08:52.1479377Z    Compiling hex v0.4.3
+2026-12-31T00:08:52.5286035Z    Compiling utf8-zero v0.8.1
+2026-12-31T00:08:53.5260053Z    Compiling ureq v3.5.1
+2026-12-31T00:08:53.6633807Z    Compiling animyou-distribution-core v0.1.0 (D:\a\DreamHub\DreamHub\hybrid\core)
+2026-12-31T00:08:55.8622515Z    Compiling winreg v0.55.0
+2026-12-31T00:09:50.4943268Z     Finished `release` profile [optimized] target(s) in 4m 14s
+2026-12-31T00:09:50.5428449Z        Built application at: D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\DreamHub.exe
+2026-12-31T00:09:50.5567959Z         Info Patching D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\DreamHub.exe with bundle type information: nsis
+2026-12-31T00:09:50.5796967Z  Downloading https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip
+2026-12-31T00:09:50.8920934Z         Info validating hash
+2026-12-31T00:09:50.8935591Z         Info extracting NSIS
+2026-12-31T00:09:51.1738119Z  Downloading https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.6.1/nsis_tauri_utils.zip
+2026-12-31T00:09:51.2265285Z         Info validating hash
+2026-12-31T00:09:51.2318151Z         Info Target: x64
+2026-12-31T00:09:51.2424782Z      Running makensis to produce D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\bundle\nsis\DreamHub_0.90.0_x64-setup.exe
+2026-12-31T00:09:56.7570049Z     Finished 1 bundle at:
+2026-12-31T00:09:56.7570966Z         D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\bundle\nsis\DreamHub_0.90.0_x64-setup.exe (2.77 MiB)
+2026-12-31T00:09:56.7571849Z 
+2026-12-31T00:09:57.8274293Z ##[group]Run $artifacts = Join-Path $env:RUNNER_TEMP 'AY-HubArtifacts'
+2026-12-31T00:09:57.8275103Z $artifacts = Join-Path $env:RUNNER_TEMP 'AY-HubArtifacts'
+2026-12-31T00:09:57.8275544Z New-Item -ItemType Directory -Path $artifacts | Out-Null
+2026-12-31T00:09:57.8276031Z $release = 'hybrid/native/target/x86_64-pc-windows-msvc/release'
+2026-12-31T00:09:57.8276503Z Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub.exe"
+2026-12-31T00:09:57.8277007Z Copy-Item "$release/bundle/nsis/*setup.exe" "$artifacts/DreamHub-old-setup.exe"
+2026-12-31T00:09:57.8277490Z python hybrid/ci/fixture-hub-version.py
+2026-12-31T00:09:57.8277948Z if ($LASTEXITCODE -ne 0) { throw 'Qualification version preparation failed' }
+2026-12-31T00:09:57.8278408Z Push-Location hybrid/native
+2026-12-31T00:09:57.8279205Z try { npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis; if ($LASTEXITCODE -ne 0) { throw 'Second build failed' } } finally { Pop-Location }
+2026-12-31T00:09:57.8280041Z Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub-new.exe"
+2026-12-31T00:09:57.8280598Z Copy-Item "$release/bundle/nsis/*0.90.1*setup.exe" "$artifacts/DreamHub-new-setup.exe"
+2026-12-31T00:09:57.8281124Z "ANIMYOU_HUB_ARTIFACTS=$artifacts" >> $env:GITHUB_ENV
+2026-12-31T00:09:57.8359463Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:09:57.8359871Z env:
+2026-12-31T00:09:57.8360207Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:09:57.8360713Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:09:57.8361232Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:09:57.8361692Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:09:57.8362141Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:09:57.8363112Z   ANIMYOU_FIXTURE_V1: D:\a\_temp\AY-RunV1.exe
+2026-12-31T00:09:57.8363432Z ##[endgroup]
+2026-12-31T00:09:59.3199425Z         Info Looking up installed tauri packages to check mismatched versions...
+2026-12-31T00:10:00.7398732Z    Compiling dreamhub-windows v0.90.1 (D:\a\DreamHub\DreamHub\hybrid\native)
+2026-12-31T00:10:45.3197777Z     Finished `release` profile [optimized] target(s) in 45.08s
+2026-12-31T00:10:45.3563181Z        Built application at: D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\DreamHub.exe
+2026-12-31T00:10:45.3698109Z         Info Patching D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\DreamHub.exe with bundle type information: nsis
+2026-12-31T00:10:45.3931584Z         Info Target: x64
+2026-12-31T00:10:45.4042084Z      Running makensis to produce D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\bundle\nsis\DreamHub_0.90.1_x64-setup.exe
+2026-12-31T00:10:50.8036576Z     Finished 1 bundle at:
+2026-12-31T00:10:50.8037356Z         D:\a\DreamHub\DreamHub\hybrid\native\target\x86_64-pc-windows-msvc\release\bundle\nsis\DreamHub_0.90.1_x64-setup.exe (2.77 MiB)
+2026-12-31T00:10:50.8037873Z 
+2026-12-31T00:10:50.8989585Z ##[group]Run $env:ANIMYOU_HUB_QUALIFICATION_DIR = Join-Path $env:RUNNER_TEMP 'AY-HubSignedStage'
+2026-12-31T00:10:50.8990344Z $env:ANIMYOU_HUB_QUALIFICATION_DIR = Join-Path $env:RUNNER_TEMP 'AY-HubSignedStage'
+2026-12-31T00:10:50.8990937Z New-Item -ItemType Directory -Path $env:ANIMYOU_HUB_QUALIFICATION_DIR | Out-Null
+2026-12-31T00:10:50.8991527Z $env:ANIMYOU_HUB_FIXTURE_OLD = Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub-old-setup.exe'
+2026-12-31T00:10:50.8992118Z $env:ANIMYOU_HUB_FIXTURE_NEW = Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub-new-setup.exe'
+2026-12-31T00:10:50.8992893Z cargo test --locked --manifest-path hybrid/core/Cargo.toml stage_signed_real_hub_installers_for_windows_qualification -- --ignored --nocapture
+2026-12-31T00:10:50.8993602Z if ($LASTEXITCODE -ne 0) { throw 'Signed installer staging failed' }
+2026-12-31T00:10:50.8994178Z "ANIMYOU_HUB_QUALIFICATION_DIR=$env:ANIMYOU_HUB_QUALIFICATION_DIR" >> $env:GITHUB_ENV
+2026-12-31T00:10:50.9066388Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:10:50.9066748Z env:
+2026-12-31T00:10:50.9067040Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:10:50.9067491Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:10:50.9067928Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:10:50.9068364Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:10:50.9068752Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:10:50.9069083Z   ANIMYOU_FIXTURE_V1: D:\a\_temp\AY-RunV1.exe
+2026-12-31T00:10:50.9069385Z   ANIMYOU_HUB_ARTIFACTS: D:\a\_temp\AY-HubArtifacts
+2026-12-31T00:10:50.9069661Z ##[endgroup]
+2026-12-31T00:10:51.4985992Z    Compiling proc-macro2 v1.0.113
+2026-12-31T00:10:51.4986777Z    Compiling quote v1.0.47
+2026-12-31T00:10:51.4988121Z    Compiling unicode-ident v1.0.27
+2026-12-31T00:10:51.4988576Z    Compiling typenum v1.20.1
+2026-12-31T00:10:51.6286786Z    Compiling cfg-if v1.0.5
+2026-12-31T00:10:51.6983838Z    Compiling rustversion v1.0.23
+2026-12-31T00:10:51.8536583Z    Compiling cpufeatures v0.3.2
+2026-12-31T00:10:52.3109298Z    Compiling semver v1.0.28
+2026-12-31T00:10:52.8460481Z    Compiling hybrid-array v0.4.16
+2026-12-31T00:10:53.1431755Z    Compiling syn v2.0.119
+2026-12-31T00:10:53.1539826Z    Compiling rustc_version v0.4.1
+2026-12-31T00:10:53.1631793Z    Compiling getrandom v0.4.4
+2026-12-31T00:10:53.4635419Z    Compiling const-oid v0.10.3
+2026-12-31T00:10:53.5687535Z    Compiling block-buffer v0.12.3
+2026-12-31T00:10:53.5933602Z    Compiling crypto-common v0.2.2
+2026-12-31T00:10:53.7312412Z    Compiling serde_core v1.0.228
+2026-12-31T00:10:53.7763308Z    Compiling curve25519-dalek v5.1.1
+2026-12-31T00:10:54.0995677Z    Compiling constant_time_eq v0.6.2
+2026-12-31T00:10:54.2185248Z    Compiling windows-link v0.2.1
+2026-12-31T00:10:54.2909434Z    Compiling zmij v1.0.23
+2026-12-31T00:10:54.3301482Z    Compiling crc32fast v1.5.6
+2026-12-31T00:10:54.6681880Z    Compiling digest v0.11.3
+2026-12-31T00:10:54.6899240Z    Compiling windows-sys v0.61.2
+2026-12-31T00:10:55.7329008Z    Compiling equivalent v1.0.3
+2026-12-31T00:10:55.8030489Z    Compiling memchr v2.8.4
+2026-12-31T00:10:56.9870924Z    Compiling zlib-rs v0.6.10
+2026-12-31T00:10:57.2345859Z    Compiling signature v3.0.0
+2026-12-31T00:10:57.3408716Z    Compiling serde v1.0.228
+2026-12-31T00:10:57.7307676Z    Compiling hashbrown v0.17.2
+2026-12-31T00:10:58.2430399Z    Compiling serde_json v1.0.157
+2026-12-31T00:10:58.5433818Z    Compiling subtle v2.6.1
+2026-12-31T00:10:58.5657602Z    Compiling indexmap v2.15.0
+2026-12-31T00:10:58.7511024Z    Compiling ed25519 v3.0.0
+2026-12-31T00:10:58.9912384Z    Compiling sha2 v0.11.3
+2026-12-31T00:11:00.1888633Z    Compiling itoa v1.0.19
+2026-12-31T00:11:00.4113876Z    Compiling once_cell v1.21.4
+2026-12-31T00:11:00.4146251Z    Compiling zeroize_derive v1.5.0
+2026-12-31T00:11:00.4366794Z    Compiling curve25519-dalek-derive v0.1.1
+2026-12-31T00:11:00.7345685Z    Compiling serde_derive v1.0.228
+2026-12-31T00:11:01.1722782Z    Compiling zeroize v1.9.2
+2026-12-31T00:11:01.1934343Z    Compiling flate2 v1.2.0
+2026-12-31T00:11:01.9261948Z    Compiling typed-path v0.13.0
+2026-12-31T00:11:02.1977732Z    Compiling fastrand v2.5.0
+2026-12-31T00:11:02.5214616Z    Compiling tempfile v3.27.0
+2026-12-31T00:11:03.2890164Z    Compiling zip v9.9.0
+2026-12-31T00:11:03.4809958Z    Compiling ed25519-dalek v3.0.0
+2026-12-31T00:11:04.1055278Z    Compiling hex v0.4.3
+2026-12-31T00:11:05.8701816Z    Compiling animyou-distribution-core v0.1.0 (D:\a\DreamHub\DreamHub\hybrid\core)
+2026-12-31T00:11:08.9260770Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 17.64s
+2026-12-31T00:11:08.9318790Z      Running unittests src\lib.rs (hybrid\core\target\debug\build\animyou-distribution-core/3984404c7a77f446\out\animyou_distribution_core-3984404c7a77f446.exe)
+2026-12-31T00:11:08.9431656Z 
+2026-12-31T00:11:08.9432708Z running 0 tests
+2026-12-31T00:11:08.9433138Z 
+2026-12-31T00:11:08.9433740Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-31T00:11:08.9434266Z 
+2026-12-31T00:11:08.9451574Z      Running tests\transactions.rs (hybrid\core\target\debug\build\animyou-distribution-core/387c9d01b643e045\out\transactions-387c9d01b643e045.exe)
+2026-12-31T00:11:08.9558114Z 
+2026-12-31T00:11:08.9558472Z running 1 test
+2026-12-31T00:11:10.9606781Z test stage_signed_real_hub_installers_for_windows_qualification ... ok
+2026-12-31T00:11:10.9607143Z 
+2026-12-31T00:11:10.9607529Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.00s
+2026-12-31T00:11:10.9607908Z 
+2026-12-31T00:11:11.0467940Z ##[group]Run $ErrorActionPreference = 'Stop'
+2026-12-31T00:11:11.0468534Z $ErrorActionPreference = 'Stop'
+2026-12-31T00:11:11.0469028Z $installer = @(Get-Content (Join-Path $env:ANIMYOU_HUB_QUALIFICATION_DIR 'installer-paths.txt'))
+2026-12-31T00:11:11.0469637Z if ($installer.Count -ne 2) { throw 'Expected two verified installer paths' }
+2026-12-31T00:11:11.0470109Z $install = Join-Path $env:RUNNER_TEMP 'AY-DreamHub-Test'
+2026-12-31T00:11:11.0470512Z $userData = Join-Path $env:RUNNER_TEMP 'AY-Projects-Test'
+2026-12-31T00:11:11.0470923Z New-Item -ItemType Directory -Path $userData | Out-Null
+2026-12-31T00:11:11.0471294Z $doc = Join-Path $userData 'preserve.bitmap'
+2026-12-31T00:11:11.0471651Z [IO.File]::WriteAllText($doc,'qualification fixture')
+2026-12-31T00:11:11.0472045Z $original = (Get-FileHash $doc -Algorithm SHA256).Hash
+2026-12-31T00:11:11.0472601Z $process = Start-Process -FilePath $installer[0] -ArgumentList @('/S',"/D=$install") -PassThru -Wait
+2026-12-31T00:11:11.0473191Z if ($process.ExitCode -ne 0) { throw "Installer exit $($process.ExitCode)" }
+2026-12-31T00:11:11.0473604Z $exe = Join-Path $install 'DreamHub.exe'
+2026-12-31T00:11:11.0473988Z if (!(Test-Path $exe)) { throw 'DreamHub.exe missing after installation' }
+2026-12-31T00:11:11.0474414Z $env:ANIMYOU_EXPECT_HUB_INSTALLATION = 'installed'
+2026-12-31T00:11:11.0475035Z cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_standalone_hub_detection -- --ignored --nocapture
+2026-12-31T00:11:11.0475716Z if ($LASTEXITCODE -ne 0) { throw 'Standalone installer detection failed' }
+2026-12-31T00:11:11.0476153Z $running = Start-Process -FilePath $exe -PassThru
+2026-12-31T00:11:11.0476450Z try {
+2026-12-31T00:11:11.0476655Z   $window = $false
+2026-12-31T00:11:11.0477502Z   for ($n=0; $n -lt 60; $n++) { Start-Sleep -Seconds 1; $running.Refresh(); if ($running.HasExited) { throw 'DreamHub startup failed' }; if ($running.MainWindowHandle -ne 0 -and $running.MainWindowTitle -like 'DreamHub*') { $window=$true; break } }
+2026-12-31T00:11:11.0478725Z   if (!$window) { throw 'Native window not observed; do not treat as success' }
+2026-12-31T00:11:11.0479239Z   Write-Host "Observed native DreamHub window: $($running.MainWindowTitle)"
+2026-12-31T00:11:11.0479918Z } finally { if (!$running.HasExited) { $running.CloseMainWindow() | Out-Null; if (!$running.WaitForExit(10000)) { $running.Kill() } } }
+2026-12-31T00:11:11.0480590Z # The installed binary must equal the corresponding artifact, not just exist.
+2026-12-31T00:11:11.0481128Z $oldHash = (Get-FileHash (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub.exe')).Hash
+2026-12-31T00:11:11.0481679Z $newHash = (Get-FileHash (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub-new.exe')).Hash
+2026-12-31T00:11:11.0482234Z if ((Get-FileHash $exe).Hash -ne $oldHash) { throw 'Initial installed binary mismatch' }
+2026-12-31T00:11:11.0482715Z $profile = Join-Path $env:APPDATA 'com.animyou.dreamhub'
+2026-12-31T00:11:11.0483130Z New-Item -ItemType Directory -Force -Path $profile | Out-Null
+2026-12-31T00:11:11.0483564Z $pref = Join-Path $profile 'qualification-preserve.json'
+2026-12-31T00:11:11.0484521Z [IO.File]::WriteAllText($pref,'{"preserve":true}')
+2026-12-31T00:11:11.0484876Z $prefHash = (Get-FileHash $pref).Hash
+2026-12-31T00:11:11.0485346Z $up = Start-Process -FilePath $installer[1] -ArgumentList @('/S',"/D=$install") -PassThru -Wait
+2026-12-31T00:11:11.0486164Z if ($up.ExitCode -ne 0 -or (Get-FileHash $exe).Hash -ne $newHash) { throw 'Upgrade failed' }
+2026-12-31T00:11:11.0486645Z $running = Start-Process -FilePath $exe -PassThru
+2026-12-31T00:11:11.0488340Z try {
+2026-12-31T00:11:11.0488586Z   $observed = $false
+2026-12-31T00:11:11.0489501Z   for ($n=0; $n -lt 60; $n++) { Start-Sleep -Seconds 1; $running.Refresh(); if ($running.HasExited) { throw 'Updated executable startup failed' }; if ($running.MainWindowHandle -ne 0 -and $running.MainWindowTitle -like 'DreamHub*') { $observed = $true; break } }
+2026-12-31T00:11:11.0490512Z   if (!$observed) { throw 'Updated native window not observed' }
+2026-12-31T00:11:11.0491121Z } finally { if (!$running.HasExited) { $running.CloseMainWindow() | Out-Null; if (!$running.WaitForExit(10000)) { $running.Kill() } } }
+2026-12-31T00:11:11.0491851Z $down = Start-Process -FilePath $installer[0] -ArgumentList @('/S',"/D=$install") -PassThru -Wait
+2026-12-31T00:11:11.0492497Z if ($down.ExitCode -ne 0 -or (Get-FileHash $exe).Hash -ne $oldHash) { throw 'Explicit rollback failed' }
+2026-12-31T00:11:11.0493084Z if ((Get-FileHash $pref).Hash -ne $prefHash) { throw 'User preferences changed' }
+2026-12-31T00:11:11.0493580Z $uninstaller = @(Get-ChildItem $install -Filter 'uninstall*.exe')
+2026-12-31T00:11:11.0494009Z if ($uninstaller.Count -ne 1) { throw 'Uninstaller missing' }
+2026-12-31T00:11:11.0494509Z $u = Start-Process $uninstaller[0].FullName -ArgumentList '/S' -Wait -PassThru
+2026-12-31T00:11:11.0495022Z if ($u.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstallation incomplete' }
+2026-12-31T00:11:11.0495477Z $env:ANIMYOU_EXPECT_HUB_INSTALLATION = 'removed'
+2026-12-31T00:11:11.0496101Z cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_standalone_hub_detection -- --ignored --nocapture
+2026-12-31T00:11:11.0496806Z if ($LASTEXITCODE -ne 0) { throw 'Removed standalone installer detection failed' }
+2026-12-31T00:11:11.0497352Z if ((Get-FileHash $doc -Algorithm SHA256).Hash -ne $original) { throw 'Document changed' }
+2026-12-31T00:11:11.0497959Z if ((Get-FileHash $pref).Hash -ne $prefHash) { throw 'Profile removed or changed during uninstall' }
+2026-12-31T00:11:11.0498650Z $setupHash = (Get-FileHash (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub-old-setup.exe')).Hash.ToLowerInvariant()
+2026-12-31T00:11:11.0499614Z if ((Get-FileHash $installer[0]).Hash.ToLowerInvariant() -ne $setupHash) { throw 'Qualified setup differs from original artifact' }
+2026-12-31T00:11:11.0500164Z $report = [ordered]@{
+2026-12-31T00:11:11.0500534Z   schema=1; status='windows-qualification-passed'; commit=$env:GITHUB_SHA
+2026-12-31T00:11:11.0501018Z   run_id=$env:GITHUB_RUN_ID; runner_os=$env:RUNNER_OS; version='0.90.0'
+2026-12-31T00:11:11.0501483Z   app_sha256=$oldHash.ToLowerInvariant(); installer_sha256=$setupHash
+2026-12-31T00:11:11.0501942Z   native_window=$true; upgrade=$true; restore=$true; uninstall=$true
+2026-12-31T00:11:11.0502457Z   document_preserved=$true; profile_preserved=$true; production_published=$false
+2026-12-31T00:11:11.0502849Z }
+2026-12-31T00:11:11.0503313Z $report | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'windows-qualification.json')
+2026-12-31T00:11:11.0504186Z Write-Host 'Real Windows installation/start/update/rollback/uninstall passed; unsigned qualification build only, no publication.'
+2026-12-31T00:11:11.0572908Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-31T00:11:11.0573267Z env:
+2026-12-31T00:11:11.0573561Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:11:11.0574126Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-12-31T00:11:11.0574627Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:11:11.0575101Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:11:11.0576364Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-12-31T00:11:11.0576791Z   ANIMYOU_FIXTURE_V1: D:\a\_temp\AY-RunV1.exe
+2026-12-31T00:11:11.0577216Z   ANIMYOU_HUB_ARTIFACTS: D:\a\_temp\AY-HubArtifacts
+2026-12-31T00:11:11.0577651Z   ANIMYOU_HUB_QUALIFICATION_DIR: D:\a\_temp\AY-HubSignedStage
+2026-12-31T00:11:11.0578023Z ##[endgroup]
+2026-12-31T00:11:13.2082150Z    Compiling dreamhub-windows v0.90.1 (D:\a\DreamHub\DreamHub\hybrid\native)
+2026-12-31T00:11:28.1962545Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 15.44s
+2026-12-31T00:11:28.2220202Z      Running tests\windows_shell.rs (hybrid\native\target\debug\build\dreamhub-windows/301e037d2a16658a\out\windows_shell-301e037d2a16658a.exe)
+2026-12-31T00:11:28.2406620Z 
+2026-12-31T00:11:28.2407332Z running 1 test
+2026-12-31T00:11:28.2420025Z test real_standalone_hub_detection ... ok
+2026-12-31T00:11:28.2420425Z 
+2026-12-31T00:11:28.2421019Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+2026-12-31T00:11:28.2421403Z 
+2026-12-31T00:11:29.2790217Z Observed native DreamHub window: DreamHub V0.90
+2026-12-31T00:11:37.2187492Z Exception: D:\a\_temp\ac827fb9-177e-40ee-88f2-5ec64fdd37c9.ps1:28
+2026-12-31T00:11:37.2188386Z Line |
+2026-12-31T00:11:37.2189387Z   28 |  … exe).Hash -ne $oldHash) { throw 'Initial installed binary mismatch' }
+2026-12-31T00:11:37.2190576Z      |                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-31T00:11:37.2191523Z      | Initial installed binary mismatch
+2026-12-31T00:11:37.2479643Z ##[error]Process completed with exit code 1.
+2026-12-31T00:11:37.2752480Z Post job cleanup.
+2026-12-31T00:11:37.4739578Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-31T00:11:37.5148181Z git version 2.56.1.windows.2
+2026-12-31T00:11:37.5236750Z Temporarily overriding HOME='D:\a\_temp\53903f62-9e6b-45dc-9caf-3e360d3952a9' before making global git config changes
+2026-12-31T00:11:37.5237965Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T00:11:37.5249183Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\DreamHub\DreamHub
+2026-12-31T00:11:37.5660163Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T00:11:37.6073123Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-31T00:11:38.7742748Z [sensitive command/environment withheld]
+2026-12-31T00:11:38.8149094Z [sensitive command/environment withheld]
+2026-12-31T00:11:39.4056062Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T00:11:39.4451992Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-31T00:11:40.0368781Z Cleaning up orphan processes
+2026-12-31T00:11:40.0768917Z Terminate orphan process: pid (9576) (vctip)
+2026-12-31T00:11:40.1136843Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020, actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

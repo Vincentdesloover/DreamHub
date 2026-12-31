@@ -1,3 +1,7 @@
+# DreamHub V0.91
+
+Six onglets Production (par défaut), Web, Gestion, Utilitaires, Prototype, Toutes. Les favoris existants restent épinglés dans leur catégorie et Toutes. Catalogue statique unique dans `public/catalog.json`, utilisé par le Worker, la PWA et le moteur Tauri natif. Rythmo et ShotDirector conservent leurs identifiants historiques, liens et alias. Les 3 entrées web déjà vérifiées de la version Windows sont maintenant aussi présentes dans la PWA. L’ancien gestionnaire Python V0.89 reste inchangé pour compatibilité. Le système de distribution signée et les applications existantes ne changent pas.
+
 # DreamHub V0.89
 
 Actualisation du catalogue après publication vérifiée de Bitmap et Vector V0.002. Identifiants internes `photolab` / `vectorlab` et anciens noms de recherche préservés pour les favoris, nouvelles adresses et icônes officielles. Aucune autre modification des logiciels ou du lanceur.

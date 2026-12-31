@@ -1,0 +1,39 @@
+PASS Original V0.89 PWA active
+PASS PWA upgrade without losing favorites
+PASS Renamed cards preserve both favorites
+PASS New names displayed
+PASS 20 published-catalog and legacy entries
+PASS Legacy ID preserved / AniToon
+PASS All icons loaded
+PASS Responsive 1440px / 4 columns
+PASS No horizontal overflow 1440px
+PASS Responsive 1080px / 3 columns
+PASS No horizontal overflow 1080px
+PASS Responsive 768px / 2 columns
+PASS No horizontal overflow 768px
+PASS Responsive 390px / 1 columns
+PASS No horizontal overflow 390px
+PASS Legacy favorites view
+PASS Favorite removal updates immediately
+PASS Search old name keeps migration
+PASS Find PhotoLab
+PASS Find VectorLab
+PASS Find Bitmap
+PASS Find Vector
+PASS Category filter
+PASS Undetected PWA never shown as installed
+PASS No fake update buttons
+PASS Unavailable prototypes excluded
+PASS Alphabetical reverse sort
+PASS List view
+PASS List setting persisted
+PASS Context menu has real commands
+PASS Escape closes context menu
+PASS PWA install points to verified origin photolab
+PASS PWA install points to verified origin vectorlab
+PASS Version only in About
+PASS V0.90 PWA cache
+PASS Offline cached catalog
+PASS Verified local installation and package gate (isolated test agent)
+PASS Updates filter only verified local version
+PASS No uncaught JavaScript errors
