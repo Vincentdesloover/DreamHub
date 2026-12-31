@@ -42,7 +42,7 @@ $r=[ordered]@{
  managed_uninstalled_from_ui=$false;hub_uninstalled=$false;witnesses_preserved=$false
  official_index_sequence=$null;setup_sha256=$null;exe_sha256=$null;old_setup_sha256=$null;old_exe_sha256=$null
  bitmap_exe_sha256=$null;vector_exe_sha256=$null
- installed_exe_artifact_sha256=$null;checks=@();screenshots=@();error=$null;ui_method='Windows UI Automation and actual HWND client captures, no debugger'
+ installed_exe_artifact_sha256=$null;checks=@();screenshots=@();menu_open_methods=@();error=$null;ui_method='Windows UI Automation and actual HWND client captures, no debugger'
 }
 function Save-Report { $r|ConvertTo-Json -Depth 10|Set-Content -Encoding utf8 $reportPath }
 function Check([string]$s){$r.checks+= $s;Save-Report;Write-Host "PASS $s"}
@@ -176,6 +176,9 @@ function Wait-EnabledNamed([string]$name,[string]$type='',[int]$seconds=90,[stri
 function Click-Control([string]$name,[string]$type='',[string]$card='',[int]$seconds=90,[string]$dialog=''){
  $h=Front
  $element=Wait-EnabledNamed $name $type $seconds $card $dialog
+ Invoke-VerifiedElement $element $h
+}
+function Invoke-VerifiedElement([System.Windows.Automation.AutomationElement]$element,[IntPtr]$h){
  Need ($element.Current.IsEnabled -and -not $element.Current.IsOffscreen) 'Actual UI control became disabled or not visible before action'
  Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Actual Hub lost focus before action'
  $p=$null
@@ -256,10 +259,58 @@ function Install-App-Through-Ui([string]$name,[string]$app,[string]$expectedExe,
 }
 # Windows PowerShell 5.1 can decode BOM-less UTF-8 as ANSI. Keep selectors ASCII in
 # source and construct the exact French Unicode labels; no match is relaxed.
+# A native focus/refresh can replace the cards and close their transient menu.
+# Open the actual focused Options button by keyboard (the same UI as a click).
+# Once the exact menu item exists, act immediately without bringing the window
+# to the foreground again or waiting for a second (possibly stale) menu snapshot.
+function Activate-UninstallMenu([string]$name){
+ $h=Front
+ $label='D'+[char]0x00e9+'sinstaller'
+ $triggerName="Options de $name"
+ [void](Wait-EnabledNamed 'Ouvrir Windows' 'Button' 60 $name)
+ $watch=[Diagnostics.Stopwatch]::StartNew()
+ $opens=0
+ do{
+  Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Actual Hub lost focus during transient menu interaction'
+  Need ($null -ne (Find-Named '1 application') -and $null -ne (Find-Named $name 'Text')) 'Wrong card while opening actual uninstall menu'
+  $item=Find-Named $label '' $false $true $true
+  if($null -ne $item){
+   $r.menu_open_methods+= [ordered]@{card=$name;method='actual focused Options button and exact visible menu item';open_attempts=$opens}
+   Invoke-VerifiedElement $item $h
+   Save-Report
+   return
+  }
+  # Reopening an absent menu is harmless; never retry the uninstall action.
+  if($null -ne (Find-Named 'Historique / Restaurer') -or $null -ne (Find-Named $label)){
+   Start-Sleep -Milliseconds 100;continue
+  }
+  if($opens -ge 3){break}
+  $trigger=Wait-EnabledNamed $triggerName 'Button' 20 $name
+  $trigger.SetFocus()
+  Need ($trigger.Current.HasKeyboardFocus -and $trigger.Current.IsEnabled -and [HubUiNative]::GetForegroundWindow() -eq $h) 'Cannot safely focus the actual card Options button'
+  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  $opens++
+  # Poll promptly for two seconds without focus changes or screenshots.
+  $menuWatch=[Diagnostics.Stopwatch]::StartNew()
+  do{
+   Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Actual Hub lost focus during menu'
+   $item=Find-Named $label '' $false $true $true
+   if($null -ne $item){
+    Need ($null -ne (Find-Named '1 application') -and $null -ne (Find-Named $name 'Text')) 'Wrong card while invoking actual uninstall menu'
+    $r.menu_open_methods+= [ordered]@{card=$name;method='actual focused Options button and exact visible menu item';open_attempts=$opens}
+    Invoke-VerifiedElement $item $h
+    Save-Report
+    return
+   }
+   Start-Sleep -Milliseconds 75
+  }while($menuWatch.Elapsed.TotalSeconds -lt 2)
+  Start-Sleep -Milliseconds 250
+ }while($watch.Elapsed.TotalSeconds -lt 45)
+ throw "Actual exact uninstall menu item unavailable for $name after $opens harmless menu opens"
+}
 function Uninstall-App-Through-Ui([string]$name,[string]$app){
  Search $name
- Click-Control "Options de $name" 'Button' $name
- Click-Control ('D'+[char]0x00e9+'sinstaller') '' $name
+ Activate-UninstallMenu $name
  [void](Wait-Named ("D"+[char]0x00e9+"sinstaller $name"))
  # Modal contains the exact app in its title; background card is legitimately hidden.
  Click-Control 'Confirmer' 'Button' '' 90 ("D"+[char]0x00e9+"sinstaller $name")
