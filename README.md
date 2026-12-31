@@ -1,3 +1,9 @@
+# DreamHub V0.91 — PWA uniquement
+
+Six onglets Production (par défaut), Web, Gestion, Utilitaires, Prototype, Toutes. Les favoris existants remontent dans leur catégorie et Toutes. Le catalogue web contient les 23 fiches vérifiées déjà référencées dans la suite, avec identifiants historiques et alias Rythmo/ShotDirector. Le navigateur conserve les préférences et la gestion PWA ; le gestionnaire Python historique reste inchangé. Le catalogue distingue les états vérifiés des valeurs de référence hors ligne.
+
+La distribution Windows stable reste **DreamHub V0.90.2 / séquence signée 3**, sans nouveau paquet Windows V0.91 ni modification de l'index, du sidecar ou des installateurs existants. La qualification native de V0.91.0 est indépendante et non terminée ; cette publication Web ne la remplace pas.
+
 # DreamHub V0.89
 
 Actualisation du catalogue après publication vérifiée de Bitmap et Vector V0.002. Identifiants internes `photolab` / `vectorlab` et anciens noms de recherche préservés pour les favoris, nouvelles adresses et icônes officielles. Aucune autre modification des logiciels ou du lanceur.
