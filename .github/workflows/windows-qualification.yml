@@ -1,7 +1,7 @@
-name: DreamHub targeted Windows shell and installer qualification (no publication)
+name: DreamHub exact NSIS payload and installer lifecycle qualification (no publication)
 on:
   push:
-    branches: [work/hybrid-v090-shell-fix]
+    branches: [work/hybrid-v090-installer-fix]
     paths: ['.github/workflows/windows-qualification.yml']
 permissions:
   contents: read
@@ -10,9 +10,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   qualify:
-    if: github.ref == 'refs/heads/work/hybrid-v090-shell-fix'
+    if: github.ref == 'refs/heads/work/hybrid-v090-installer-fix'
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -31,23 +31,11 @@ jobs:
           rustup target add x86_64-pc-windows-msvc
           python hybrid/tools/sync-frontend.py
           node --check public/app.js
-      # Core sources unchanged. The real Windows core tests (8/8) and signed fixture
-      # install/update/launch/rollback (1/1) already passed in run 52847981757,
-      # job 163645330226 at commit a1b22c4762f0b253fb3bf25ed8ebd2b9656f4566.
-      # Only regenerate the one tiny fixture required by the previously failed shell test.
-      - name: Compile real Windows executable fixture for shell lifecycle
-        shell: pwsh
-        run: |
-          $env:ANIMYOU_TEST_VERSION = '1.0.0'
-          $env:ANIMYOU_FIXTURE_V1 = Join-Path $env:RUNNER_TEMP 'AY-RunV1.exe'
-          rustc --target x86_64-pc-windows-msvc hybrid/ci/fixtures/windows-version.rs -o $env:ANIMYOU_FIXTURE_V1
-          if ($LASTEXITCODE -ne 0) { throw 'Fixture V1 build failed' }
-          "ANIMYOU_FIXTURE_V1=$env:ANIMYOU_FIXTURE_V1" >> $env:GITHUB_ENV
-      - name: Real Windows shortcut and file association tests
-        shell: pwsh
-        env:
-          ANIMYOU_WINDOWS_QUALIFICATION: '1'
-        run: cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_shortcut_and_openwith_lifecycle -- --ignored --nocapture
+      # Core 8/8 and signed fixture tests already passed in 52847981757.
+      # Actual Windows shell lifecycle passed in 52866881448 with corrected source.
+      # Prior real installer test reached live native window, but compared the installed
+      # NSIS-patched payload to Tauri's restored unpatched executable. Only the lifecycle
+      # remains. Prior binary artifacts were not retained, so rebuild versions once.
       - name: Build actual native application and Windows installer (qualification only)
         working-directory: hybrid/native
         shell: pwsh
@@ -59,14 +47,22 @@ jobs:
           $artifacts = Join-Path $env:RUNNER_TEMP 'AY-HubArtifacts'
           New-Item -ItemType Directory -Path $artifacts | Out-Null
           $release = 'hybrid/native/target/x86_64-pc-windows-msvc/release'
-          Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub.exe"
-          Copy-Item "$release/bundle/nsis/*setup.exe" "$artifacts/DreamHub-old-setup.exe"
+          $oldSetup = @(Get-ChildItem "$release/bundle/nsis" -Filter 'DreamHub_0.90.0_x64-setup.exe')
+          if ($oldSetup.Count -ne 1) { throw 'Expected exact old NSIS installer' }
+          Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub-portable-unpatched.exe"
+          Copy-Item $oldSetup[0].FullName "$artifacts/DreamHub-old-setup.exe"
+          python hybrid/ci/expected-nsis-payload.py "$artifacts/DreamHub-portable-unpatched.exe" "$artifacts/DreamHub-old-expected-installed.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify expected old NSIS payload' }
           python hybrid/ci/fixture-hub-version.py
           if ($LASTEXITCODE -ne 0) { throw 'Qualification version preparation failed' }
           Push-Location hybrid/native
           try { npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis; if ($LASTEXITCODE -ne 0) { throw 'Second build failed' } } finally { Pop-Location }
-          Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub-new.exe"
-          Copy-Item "$release/bundle/nsis/*0.90.1*setup.exe" "$artifacts/DreamHub-new-setup.exe"
+          $newSetup = @(Get-ChildItem "$release/bundle/nsis" -Filter 'DreamHub_0.90.1_x64-setup.exe')
+          if ($newSetup.Count -ne 1) { throw 'Expected exact new NSIS installer' }
+          Copy-Item "$release/DreamHub.exe" "$artifacts/DreamHub-new-unpatched.exe"
+          Copy-Item $newSetup[0].FullName "$artifacts/DreamHub-new-setup.exe"
+          python hybrid/ci/expected-nsis-payload.py "$artifacts/DreamHub-new-unpatched.exe" "$artifacts/DreamHub-new-expected-installed.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify expected new NSIS payload' }
           "ANIMYOU_HUB_ARTIFACTS=$artifacts" >> $env:GITHUB_ENV
       - name: Sign and stage both actual Hub installers using disposable fixture key
         shell: pwsh
@@ -84,6 +80,30 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $installer = @(Get-Content (Join-Path $env:ANIMYOU_HUB_QUALIFICATION_DIR 'installer-paths.txt'))
           if ($installer.Count -ne 2) { throw 'Expected two verified installer paths' }
+          $artifacts = $env:ANIMYOU_HUB_ARTIFACTS
+          $oldSetupHash = (Get-FileHash (Join-Path $artifacts 'DreamHub-old-setup.exe')).Hash
+          $newSetupHash = (Get-FileHash (Join-Path $artifacts 'DreamHub-new-setup.exe')).Hash
+          if ((Get-FileHash $installer[0]).Hash -ne $oldSetupHash -or (Get-FileHash $installer[1]).Hash -ne $newSetupHash) { throw 'Verified staged installer bytes/order differ from compiled artifacts' }
+          $oldHash = (Get-FileHash (Join-Path $artifacts 'DreamHub-old-expected-installed.exe')).Hash
+          $newHash = (Get-FileHash (Join-Path $artifacts 'DreamHub-new-expected-installed.exe')).Hash
+          if ($oldHash -eq $newHash) { throw 'Unexpected identical version payloads' }
+          $checkpoint = [ordered]@{
+            schema=2; status='failed_or_incomplete'; commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID
+            old_setup_sha256=$oldSetupHash.ToLowerInvariant(); new_setup_sha256=$newSetupHash.ToLowerInvariant()
+            expected_old_installed_sha256=$oldHash.ToLowerInvariant(); expected_new_installed_sha256=$newHash.ToLowerInvariant()
+            old_portable_unpatched_sha256=(Get-FileHash (Join-Path $artifacts 'DreamHub-portable-unpatched.exe')).Hash.ToLowerInvariant()
+            new_portable_unpatched_sha256=(Get-FileHash (Join-Path $artifacts 'DreamHub-new-unpatched.exe')).Hash.ToLowerInvariant()
+            tauri_cli='2.13.1'; check_method='Exact unsigned NSIS payload with documented bundle marker substitution'; checks=@()
+          }
+          function Save-Checkpoint { $checkpoint | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 (Join-Path $artifacts 'qualification-checkpoint.json') }
+          function Check-InstalledBinary ([string]$phase, [string]$expected) {
+            $observed=(Get-FileHash $exe).Hash
+            $checkpoint.checks += [ordered]@{phase=$phase; expected_sha256=$expected.ToLowerInvariant(); observed_sha256=$observed.ToLowerInvariant(); matched=($observed -eq $expected)}
+            Save-Checkpoint
+            Write-Host "$phase expected=$expected observed=$observed"
+            if ($observed -ne $expected) { throw "$phase exact installed payload mismatch" }
+          }
+          Save-Checkpoint
           $install = Join-Path $env:RUNNER_TEMP 'AY-DreamHub-Test'
           $userData = Join-Path $env:RUNNER_TEMP 'AY-Projects-Test'
           New-Item -ItemType Directory -Path $userData | Out-Null
@@ -94,6 +114,8 @@ jobs:
           if ($process.ExitCode -ne 0) { throw "Installer exit $($process.ExitCode)" }
           $exe = Join-Path $install 'DreamHub.exe'
           if (!(Test-Path $exe)) { throw 'DreamHub.exe missing after installation' }
+          Check-InstalledBinary 'Initial installation' $oldHash
+          Copy-Item $exe (Join-Path $artifacts 'DreamHub.exe')
           $env:ANIMYOU_EXPECT_HUB_INSTALLATION = 'installed'
           cargo test --locked --manifest-path hybrid/native/Cargo.toml --test windows_shell real_standalone_hub_detection -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Standalone installer detection failed' }
@@ -104,17 +126,15 @@ jobs:
             if (!$window) { throw 'Native window not observed; do not treat as success' }
             Write-Host "Observed native DreamHub window: $($running.MainWindowTitle)"
           } finally { if (!$running.HasExited) { $running.CloseMainWindow() | Out-Null; if (!$running.WaitForExit(10000)) { $running.Kill() } } }
-          # The installed binary must equal the corresponding artifact, not just exist.
-          $oldHash = (Get-FileHash (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub.exe')).Hash
-          $newHash = (Get-FileHash (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'DreamHub-new.exe')).Hash
-          if ((Get-FileHash $exe).Hash -ne $oldHash) { throw 'Initial installed binary mismatch' }
+          Check-InstalledBinary 'Initial after observed window' $oldHash
           $profile = Join-Path $env:APPDATA 'com.animyou.dreamhub'
           New-Item -ItemType Directory -Force -Path $profile | Out-Null
           $pref = Join-Path $profile 'qualification-preserve.json'
           [IO.File]::WriteAllText($pref,'{"preserve":true}')
           $prefHash = (Get-FileHash $pref).Hash
           $up = Start-Process -FilePath $installer[1] -ArgumentList @('/S',"/D=$install") -PassThru -Wait
-          if ($up.ExitCode -ne 0 -or (Get-FileHash $exe).Hash -ne $newHash) { throw 'Upgrade failed' }
+          if ($up.ExitCode -ne 0) { throw 'Upgrade failed' }
+          Check-InstalledBinary 'Upgrade' $newHash
           $running = Start-Process -FilePath $exe -PassThru
           try {
             $observed = $false
@@ -122,7 +142,8 @@ jobs:
             if (!$observed) { throw 'Updated native window not observed' }
           } finally { if (!$running.HasExited) { $running.CloseMainWindow() | Out-Null; if (!$running.WaitForExit(10000)) { $running.Kill() } } }
           $down = Start-Process -FilePath $installer[0] -ArgumentList @('/S',"/D=$install") -PassThru -Wait
-          if ($down.ExitCode -ne 0 -or (Get-FileHash $exe).Hash -ne $oldHash) { throw 'Explicit rollback failed' }
+          if ($down.ExitCode -ne 0) { throw 'Explicit rollback failed' }
+          Check-InstalledBinary 'Explicit rollback' $oldHash
           if ((Get-FileHash $pref).Hash -ne $prefHash) { throw 'User preferences changed' }
           $uninstaller = @(Get-ChildItem $install -Filter 'uninstall*.exe')
           if ($uninstaller.Count -ne 1) { throw 'Uninstaller missing' }
@@ -142,14 +163,22 @@ jobs:
             native_window=$true; upgrade=$true; restore=$true; uninstall=$true
             document_preserved=$true; profile_preserved=$true; production_published=$false
           }
+          $checkpoint.status='passed'; Save-Checkpoint
+          $report['portable_unpatched_sha256']=$checkpoint.old_portable_unpatched_sha256
+          $report['payload_identity']='Actual installed NSIS payload, not the standalone unpatched portable executable'
           $report | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $env:ANIMYOU_HUB_ARTIFACTS 'windows-qualification.json')
           Write-Host 'Real Windows installation/start/update/rollback/uninstall passed; unsigned qualification build only, no publication.'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
-          name: dreamhub-windows-qualification
+          name: dreamhub-windows-qualification-qa-not-stable
           path: |
             ${{ runner.temp }}/AY-HubArtifacts/DreamHub.exe
             ${{ runner.temp }}/AY-HubArtifacts/DreamHub-old-setup.exe
+            ${{ runner.temp }}/AY-HubArtifacts/DreamHub-new-setup.exe
+            ${{ runner.temp }}/AY-HubArtifacts/DreamHub-portable-unpatched.exe
+            ${{ runner.temp }}/AY-HubArtifacts/DreamHub-new-unpatched.exe
+            ${{ runner.temp }}/AY-HubArtifacts/qualification-checkpoint.json
             ${{ runner.temp }}/AY-HubArtifacts/windows-qualification.json
           retention-days: 1
-          if-no-files-found: error
+          if-no-files-found: warn
