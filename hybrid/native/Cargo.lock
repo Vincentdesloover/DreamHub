@@ -810,7 +810,7 @@ dependencies = [
 
 [[package]]
 name = "dreamhub-windows"
-version = "0.90.0"
+version = "0.90.1"
 dependencies = [
  "animyou-distribution-core",
  "hex",
