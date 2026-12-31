@@ -1,0 +1,50 @@
+name: Animyou release preflight (no secrets)
+on:
+  pull_request:
+    branches: [release/animyou-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: animyou-release-preflight-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  animyou-release-preflight:
+    name: animyou-release-preflight
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/release/animyou-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate release-control source and isolated fixture signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n hybrid/tools/provision-release-key.sh
+          python - <<'PY'
+          import ast, pathlib, tempfile, subprocess, hashlib, re, importlib.util
+          for p in ("hybrid/tools/release-input-preflight.py","hybrid/tools/package.py","hybrid/tools/stage_release.py","hybrid/ci/expected-nsis-payload.py"):
+              ast.parse(pathlib.Path(p).read_text(encoding="utf-8"), filename=p)
+          # New random throwaway key on this isolated runner, not deployed or uploaded.
+          with tempfile.TemporaryDirectory() as d:
+              d=pathlib.Path(d);key=d/"ephemeral.pem";pub=d/"public.pem";raw=d/"index.json";sig=d/"fixture.sig"
+              subprocess.run(["openssl","genpkey","-algorithm","ED25519","-out",str(key)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              subprocess.run(["openssl","pkey","-in",str(key),"-pubout","-out",str(pub)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              der=subprocess.check_output(["openssl","pkey","-pubin","-in",str(pub),"-pubout","-outform","DER"])
+              assert re.fullmatch("302a300506032b6570032100[0-9a-f]{64}",der.hex())
+              raw.write_bytes(b'{"fixture":true}')
+              subprocess.run(["openssl","pkeyutl","-sign","-rawin","-inkey",str(key),"-in",str(raw),"-out",str(sig)],check=True)
+              check=["openssl","pkeyutl","-verify","-rawin","-pubin","-inkey",str(pub),"-in",str(raw),"-sigfile",str(sig)]
+              assert subprocess.run(check,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+              raw.write_bytes(b'{"fixture":false}')
+              assert subprocess.run(check,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0
+              spec=importlib.util.spec_from_file_location("preflight","hybrid/tools/release-input-preflight.py")
+              mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+              for app in ("bitmap","vector"):
+                  try:mod.verify(app,raw,raw)
+                  except ValueError:pass
+                  else:raise AssertionError("Invalid qualification evidence accepted")
+          print("Syntax, unique temporary Ed25519 verification, tampering and wrong evidence rejection passed. No production key or deployment.")
+          PY
