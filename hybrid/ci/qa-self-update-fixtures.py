@@ -2,7 +2,7 @@
 """Disposable Windows CI only. Local loopback fixture release, ephemeral non-production Ed25519 key.
 The real product contains no origin/test override. Build a separate source copy via patch command.
 """
-import argparse,hashlib,importlib.util,json,os,re,shutil,subprocess,time,urllib.request,zipfile
+import argparse,hashlib,importlib.util,json,os,re,shutil,subprocess,time,zipfile
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 PORT=47892
@@ -10,6 +10,10 @@ PROD='https://dreamhub.animyou.workers.dev/distribution/'
 PROD_KEY='dc4a94b1b87c60a519190247e4bb638eae338aed2b76192f3a6a0a3cdc1902a4'
 BITMAP_PACKAGE='7ca509cf01b34e4699cf32d437c6d1acea8364991afa51d36e0fa1f775ab3754'
 BITMAP_PE='3712eaf7b5c96b5e6e1e133a9ab28443d2c9409acd9273a6b891ead653bf2ae9'
+SEQ2_SHA='180186199ec5c2173151aa5403a69278efef6878a514689ff7a0bbe719d7f236'
+SEQ2_BYTES=282373433
+OLD_PACKAGE='2ada3aadf8d8e6b8dc7c9aff4f537bb352081e6ebd2619ced5501904fd0f08bd'
+OLD_SETUP='cae34ac10456812e0749b83a06fd186e219c9dca78c5048545c8668a783d6bc8'
 def need(ok,msg):
  if not ok:raise SystemExit('REFUSED: '+msg)
 def sh(b):return hashlib.sha256(b).hexdigest()
@@ -24,11 +28,6 @@ def sign(raw,key,out):
 def verify(raw,sig,pubhex,scratch):
  (scratch/'raw').write_bytes(raw);(scratch/'sig').write_bytes(sig);(scratch/'pub.der').write_bytes(bytes.fromhex('302a300506032b6570032100'+pubhex));subprocess.run([openssl(),'pkeyutl','-verify','-pubin','-inkey',str(scratch/'pub.der'),'-keyform','DER','-rawin','-in',str(scratch/'raw'),'-sigfile',str(scratch/'sig')],check=True)
 def write_json(path,d):path.write_text(json.dumps(d,ensure_ascii=True,separators=(',',':')),encoding='utf-8')
-def fetch(name,cap):
- class NoRedirect(urllib.request.HTTPRedirectHandler):
-  def redirect_request(self,*args,**kwargs):raise ValueError('Unexpected public redirect')
- with urllib.request.build_opener(NoRedirect()).open(PROD+name,timeout=120) as r:
-  d=r.read(cap+1);need(r.status==200 and len(d)<=cap,'Unexpected official response');return d
 def guard():need(os.name=='nt' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and os.environ.get('ANIMYOU_WINDOWS_QUALIFICATION')=='1','Real disposable Windows hosted runner only')
 def patch(root,version):
  guard();need(version in ('0.90.2','0.90.3'),'Only QA fixture versions');root=root.resolve();need(Path(os.environ['RUNNER_TEMP']).resolve() in root.parents,'QA source copy must be inside RUNNER_TEMP');native=root/'hybrid/native';p=native/'src/main.rs';s=p.read_text();old='const ORIGIN: &str = "https://dreamhub.animyou.workers.dev";';new=f'const ORIGIN: &str = "http://127.0.0.1:{PORT}";';need(s.count(old)+s.count(new)==1,'Unknown origin source');s=s.replace(old,new)
@@ -42,22 +41,41 @@ def prepare(a):
  for version,setup,exe in [('0.90.2',a.current_setup,a.current_exe),('0.90.3',a.future_setup,a.future_exe)]:
   payload=root/('payload-'+version);payload.mkdir();shutil.copyfile(setup,payload/'DreamHubSetup.exe');module.pe_x64(exe);exes[version]=hf(exe);hubs.append(module.package('dreamhub',version,version,'stable',payload,'DreamHubSetup.exe',pkgroot))
  # Reuse actual public Bitmap release bytes; independently verify production signature.
- scratch=root/'verify-public';scratch.mkdir();raw=fetch('index.json',2*1024*1024);sig=fetch('index.sig',64);verify(raw,sig,PROD_KEY,scratch);official=json.loads(raw);need(official['expires_at']>time.time(),'Official package index expired')
+ scratch=root/'verify-public';scratch.mkdir()
+ need(a.official_archive.is_file() and a.official_archive.stat().st_size==SEQ2_BYTES and hf(a.official_archive)==SEQ2_SHA,'Wrong pinned official sequence2 distribution ZIP')
+ official_zip=zipfile.ZipFile(a.official_archive);names=official_zip.namelist();need(len(names)==len(set(names)),'Duplicate signed distribution ZIP names')
+ def local_read(name,cap):
+  info=official_zip.getinfo(name);need(info.file_size<=cap,'Oversize signed distribution member');return official_zip.read(info)
+ raw=local_read('index.json',2*1024*1024);sig=local_read('index.sig',64);verify(raw,sig,PROD_KEY,scratch);official=json.loads(raw);need(official['schema']==1 and official['sequence']==2 and official['expires_at']>time.time() and len(official['packages'])==4,'Official sequence2 index identity or freshness mismatch')
+ expect={('dreamhub','0.90.0'):'6b4ad39872e7d82069e7a86fbed6acfb3b19b5bb2f15e224daa60386e4a35f8b',('dreamhub','0.90.1'):OLD_PACKAGE,('bitmap','0.0.3'):BITMAP_PACKAGE,('vector','0.0.3'):'54da17c9c74fb9daa96fe680b5242c4a419c226ba0bc3848dd1aed9b9ee18fdc'}
+ need({(p['app'],p['version']):p['sha256'] for p in official['packages']}==expect and all(p['channel']=='stable' for p in official['packages']),'Official sequence2 packages differ')
+ expected_names={'index.json','index.sig'}|{'chunks/'+c['sha256']+'.bin' for p in official['packages'] for c in p['chunks']}
+ need(set(names)-{'chunks/'}==expected_names,'Signed distribution contains unexpected files')
+ # Reconstruct the genuine old official Hub setup from the same authentic archived bytes.
+ old=next(p for p in official['packages'] if p['app']=='dreamhub' and p['version']=='0.90.1');oldzip=root/'old-hub-verified.zip'
+ with oldzip.open('xb') as f:
+  for c in old['chunks']:
+   data=local_read('chunks/'+c['sha256']+'.bin',c['bytes']);need(len(data)==c['bytes'] and sh(data)==c['sha256'],'Official previous Hub chunk mismatch');f.write(data)
+ need(hf(oldzip)==OLD_PACKAGE and oldzip.stat().st_size==old['bytes'] and old['files']['DreamHubSetup.exe']['sha256']==OLD_SETUP,'Official previous Hub package mismatch')
+ with zipfile.ZipFile(oldzip) as z:
+  need(z.namelist()==['DreamHubSetup.exe'] and z.testzip() is None,'Wrong previous Hub ZIP inventory');setup=root/'DreamHub-V0.90.1-Setup.exe';setup.write_bytes(z.read('DreamHubSetup.exe'));need(hf(setup)==OLD_SETUP,'Official previous setup hash mismatch')
+ oldzip.unlink()
  rows=[p for p in official['packages'] if p['app']=='bitmap' and p['version']=='0.0.3' and p['channel']=='stable'];need(len(rows)==1,'No exact official Bitmap package');bitmap=rows[0];need(bitmap['sha256']==BITMAP_PACKAGE and bitmap['files'][bitmap['executable']]['sha256']==BITMAP_PE,'Official Bitmap payload mismatch')
  arc=root/'bitmap-verified.zip';
  with arc.open('xb') as f:
   for c in bitmap['chunks']:
-   data=fetch('chunks/'+c['sha256']+'.bin',c['bytes']);need(len(data)==c['bytes'] and sh(data)==c['sha256'],'Official Bitmap chunk mismatch');(pkgroot/'chunks'/(c['sha256']+'.bin')).write_bytes(data);f.write(data)
+   data=local_read('chunks/'+c['sha256']+'.bin',c['bytes']);need(len(data)==c['bytes'] and sh(data)==c['sha256'],'Official Bitmap chunk mismatch');(pkgroot/'chunks'/(c['sha256']+'.bin')).write_bytes(data);f.write(data)
  need(hf(arc)==BITMAP_PACKAGE and arc.stat().st_size==bitmap['bytes'],'Official Bitmap archive mismatch')
  with zipfile.ZipFile(arc) as z:
   need(z.testzip() is None and set(z.namelist())==set(bitmap['files']),'Official Bitmap ZIP inventory mismatch')
   for n,m in bitmap['files'].items():
    with z.open(n) as f:need(hashlib.file_digest(f,'sha256').hexdigest()==m['sha256'] and z.getinfo(n).file_size==m['bytes'],'Official Bitmap signed file mismatch')
+ official_zip.close()
  # Indexes and proof signed ONLY by ephemeral fixture key, never production signer.
  for mode,seq in [('bad-signature',100),('rollback',101),('success',102)]:
   d=root/mode;d.mkdir();now=int(time.time());write_json(d/'index.json',{'schema':1,'sequence':seq,'issued_at':now,'expires_at':now+86400,'packages':hubs+[bitmap]});sign(d/'index.json',key,d/'index.sig');entries=[{'version':p['version'],'channel':p['channel'],'package_sha256':p['sha256'],'setup_sha256':p['files']['DreamHubSetup.exe']['sha256'],'installed_exe_sha256':exes[p['version']]} for p in hubs];write_json(d/'hub-integrity.json',{'schema':1,'sequence':seq,'entries':entries});sign(d/'hub-integrity.json',key,d/'hub-integrity.sig')
   if mode=='bad-signature':b=bytearray((d/'hub-integrity.sig').read_bytes());b[0]^=1;(d/'hub-integrity.sig').write_bytes(b)
- (root/'active.txt').write_text('bad-signature');write_json(root/'fixture-proof.json',{'scope':'real signed QA packages; ephemeral key, local origin only','qa_public_key':keyhex,'official_bitmap_index_sha256':sh(raw),'official_bitmap_signature_sha256':sh(sig),'bitmap_package_sha256':BITMAP_PACKAGE,'bitmap_exe_sha256':BITMAP_PE,'qa_setup_and_pe':{p['version']:{'setup_sha256':p['files']['DreamHubSetup.exe']['sha256'],'exe_sha256':exes[p['version']],'package_sha256':p['sha256']} for p in hubs}});print('PASS real fixture setups, authentic official Bitmap bytes, signed local index/proof prepared')
+ (root/'active.txt').write_text('bad-signature');write_json(root/'fixture-proof.json',{'scope':'real signed QA packages; ephemeral key, local origin only','qa_public_key':keyhex,'official_distribution_sequence':2,'official_distribution_zip_sha256':SEQ2_SHA,'official_distribution_zip_bytes':SEQ2_BYTES,'official_old_hub_setup_sha256':OLD_SETUP,'official_bitmap_index_sha256':sh(raw),'official_bitmap_signature_sha256':sh(sig),'bitmap_package_sha256':BITMAP_PACKAGE,'bitmap_exe_sha256':BITMAP_PE,'qa_setup_and_pe':{p['version']:{'setup_sha256':p['files']['DreamHubSetup.exe']['sha256'],'exe_sha256':exes[p['version']],'package_sha256':p['sha256']} for p in hubs}});print('PASS real fixture setups, authentic official Bitmap bytes, signed local index/proof prepared')
 def seed(a):
  guard();root=a.root.resolve();store=a.store.resolve();local=Path(os.environ['LOCALAPPDATA']).resolve()/'com.animyou.dreamhub';need(local in store.parents and (store/'.animyou-store').read_bytes()==b'Animyou Distribution Store v1\n','Not QA dedicated native store');need(all(not list((store/n).iterdir()) for n in ('versions','receipts','downloads')),'Store not empty')
  for x in (store,*store.parents):need(not x.is_symlink() and not(getattr(x.lstat(),'st_file_attributes',0)&0x400),'Reparse store path')
@@ -83,7 +101,7 @@ def serve(root):
    with p.open('rb') as f:shutil.copyfileobj(f,self.wfile)
   def log_message(self,*args):pass
  ThreadingHTTPServer(('127.0.0.1',PORT),Handler).serve_forever()
-p=argparse.ArgumentParser();sub=p.add_subparsers(dest='cmd',required=True);k=sub.add_parser('key');k.add_argument('--key',type=Path,required=True);z=sub.add_parser('patch');z.add_argument('--source',type=Path,required=True);z.add_argument('--version',required=True);r=sub.add_parser('prepare');r.add_argument('--root',type=Path,required=True);r.add_argument('--key',type=Path,required=True)
+p=argparse.ArgumentParser();sub=p.add_subparsers(dest='cmd',required=True);k=sub.add_parser('key');k.add_argument('--key',type=Path,required=True);z=sub.add_parser('patch');z.add_argument('--source',type=Path,required=True);z.add_argument('--version',required=True);r=sub.add_parser('prepare');r.add_argument('--root',type=Path,required=True);r.add_argument('--key',type=Path,required=True);r.add_argument('--official-archive',type=Path,required=True)
 for n in ('current-setup','current-exe','future-setup','future-exe'):r.add_argument('--'+n,type=Path,required=True)
 for cmd in ('seed','serve'):
  w=sub.add_parser(cmd);w.add_argument('--root',type=Path,required=True)
