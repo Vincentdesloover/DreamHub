@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "scope": "actual Chromium DOM with exact production CSP and mocked IPC only, not Windows installation verification",
+  "checks": [
+    "same production CSP renders all 23 embedded native cards when signed network fails",
+    "offline catalogue never exposes unauthenticated Windows install",
+    "real search Bitmap",
+    "real search Vector",
+    "real search DreamWeb",
+    "real search DWCDB",
+    "real search Animyou Gestion",
+    "clearing filters restores exact 23 entries",
+    "existing favorite identity preserved",
+    "failed embedded catalogue IPC retains packaged static catalogue",
+    "actual rendered install button dispatches expected local application id photolab",
+    "actual rendered install button dispatches expected local application id vectorlab",
+    "later signed-index failure does not empty catalogue or remove installed-state cards",
+    "no native HTTP catalogue fetch under unchanged CSP",
+    "no remote WebView HTTP traffic",
+    "favorite persisted across reload",
+    "no uncaught page errors",
+    "no IPC bridge still renders native static catalogue",
+    "no IPC bridge never exposes Windows install"
+  ],
+  "catalog_count": 23,
+  "production_csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+  "reproducible_script": "hybrid/tests/native-catalog-csp.py",
+  "source_commit": "b9f8c1bc4cc75a6d883da2ebb5126620d03e5dfb",
+  "check_count": 19
+}
