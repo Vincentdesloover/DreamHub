@@ -12,6 +12,10 @@ with zipfile.ZipFile('public/DreamHub-Desktop.zip') as z:
     assert z.testzip() is None
     for name in ['dreamhub.py','updates.py','catalog.json','README.txt','START-DREAMHUB.bat','icon-192.png','pairing.py','setup_windows.py','INSTALL-DREAMHUB.bat']:
         assert z.read(name)==(pathlib.Path('desktop')/name).read_bytes(),name
+    # The downloadable desktop ZIP intentionally contains the full official 192 px
+    # PWA icons; the standalone desktop source contains its pinned 38 px thumbnails.
+    for legacy,official in [('photolab.png','Bitmap.png'),('vectorlab.png','Vector.png')]:
+        assert z.read(legacy)==(pathlib.Path('public/icons')/official).read_bytes(),legacy
 assert updates.version('{"version":"0.0.10"}','jsonCompact')=={'version':'0.010'}
 assert updates.version('# DreamDrive V0.012 — prototype','readme')=={'version':'0.012'}
 print('Desktop metadata and ZIP: OK')
