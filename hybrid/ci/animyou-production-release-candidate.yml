@@ -1,0 +1,203 @@
+name: Animyou production-key Windows candidate and integration (private, no deployment)
+on:
+  push:
+    branches: [release/animyou-production]
+    paths: ['.github/workflows/animyou-production-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: animyou-production-release
+  cancel-in-progress: false
+jobs:
+  qualify-hub-public-key:
+    if: github.ref == 'refs/heads/release/animyou-production' && github.ref_protected
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      ANIMYOU_RELEASE_PUBLIC_KEY_HEX: ${{ vars.ANIMYOU_RELEASE_PUBLIC_KEY_HEX }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Validate public key and prepare source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:ANIMYOU_RELEASE_PUBLIC_KEY_HEX -cnotmatch '^[0-9a-f]{64}$') { throw 'Official public key absent or invalid; never substitute fixture key' }
+          rustup toolchain install 1.100.0 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Rust pin failed' }
+          rustup default 1.100.0
+          rustup target add x86_64-pc-windows-msvc
+          python hybrid/tools/sync-frontend.py
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend preparation failed' }
+          node --check public/app.js
+      - name: Build exact final V0.90 with official public key (not private key)
+        working-directory: hybrid/native
+        shell: pwsh
+        run: npx --yes --package @tauri-apps/cli@2.13.1 tauri build --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Qualify final installed binary and actual native window
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $r='hybrid/native/target/x86_64-pc-windows-msvc/release'
+          $a=Join-Path $env:RUNNER_TEMP 'AY-FinalHubCandidate'
+          New-Item -ItemType Directory $a | Out-Null
+          $setup=Join-Path $a 'DreamHubSetup.exe'
+          Copy-Item "$r/bundle/nsis/DreamHub_0.90.0_x64-setup.exe" $setup
+          $raw=Join-Path $a 'DreamHub-portable-unpatched.exe'
+          Copy-Item "$r/DreamHub.exe" $raw
+          python -c "import os,pathlib,sys; assert os.environ['ANIMYOU_RELEASE_PUBLIC_KEY_HEX'].encode() in pathlib.Path(sys.argv[1]).read_bytes(), 'Actual public key absent from Hub binary'" "$raw"
+          if ($LASTEXITCODE -ne 0) { throw 'Public key not compiled into actual binary' }
+          $exp=Join-Path $a 'expected-installed.exe'
+          python hybrid/ci/expected-nsis-payload.py "$raw" "$exp"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact NSIS expected payload unavailable' }
+          $expected=(Get-FileHash $exp).Hash
+          $setupHash=(Get-FileHash $setup).Hash.ToLowerInvariant()
+          $install=Join-Path $env:RUNNER_TEMP 'AY-FinalHubInstall'
+          $p=Start-Process -FilePath $setup -ArgumentList @('/S',"/D=$install") -PassThru -Wait
+          if ($p.ExitCode -ne 0){throw 'Final candidate NSIS install failed'}
+          $exe=Join-Path $install 'DreamHub.exe'
+          if ((Get-FileHash $exe).Hash -ne $expected){throw 'Final installed payload differs'}
+          $rproc=Start-Process -FilePath $exe -PassThru
+          try {
+            $seen=$false
+            for($i=0;$i -lt 60;$i++){Start-Sleep -Seconds 1;$rproc.Refresh();if($rproc.HasExited){throw 'Final app stopped'};if($rproc.MainWindowHandle -ne 0 -and $rproc.MainWindowTitle -like 'DreamHub*'){$seen=$true;break}}
+            if(!$seen){throw 'Final native window not observed'}
+          } finally {
+            if(!$rproc.HasExited){$rproc.CloseMainWindow() | Out-Null;if(!$rproc.WaitForExit(10000)){$rproc.Kill()}}
+          }
+          if ((Get-FileHash $exe).Hash -ne $expected){throw 'Final binary changed during execution'}
+          Copy-Item $exe (Join-Path $a 'DreamHub.exe')
+          $u=@(Get-ChildItem $install -Filter 'uninstall*.exe')
+          if($u.Count -ne 1){throw 'Uninstaller absent'}
+          $rproc=Start-Process -FilePath $u[0].FullName -ArgumentList '/S' -Wait -PassThru
+          if($rproc.ExitCode -ne 0 -or (Test-Path $exe)){throw 'Final candidate uninstall failed'}
+          $report=[ordered]@{
+            status='passed'; actual_windows=$true; version='0.90.0'; public_key_hex=$env:ANIMYOU_RELEASE_PUBLIC_KEY_HEX
+            setup_sha256=$setupHash; installed_exe_sha256=$expected.ToLowerInvariant(); native_window=$true; uninstall=$true
+            commit=$env:GITHUB_SHA; run_id=$env:GITHUB_RUN_ID; production_published=$false
+          }
+          $report | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $a 'hub-final-qualification.json')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: animyou-final-hub-candidate-private
+          path: |
+            ${{ runner.temp }}/AY-FinalHubCandidate/DreamHubSetup.exe
+            ${{ runner.temp }}/AY-FinalHubCandidate/DreamHub.exe
+            ${{ runner.temp }}/AY-FinalHubCandidate/hub-final-qualification.json
+          retention-days: 1
+          if-no-files-found: error
+  sign-private-candidate:
+    needs: qualify-hub-public-key
+    if: github.ref == 'refs/heads/release/animyou-production' && github.ref_protected
+    environment: animyou-release-signing
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ANIMYOU_RELEASE_PUBLIC_KEY_HEX: ${{ vars.ANIMYOU_RELEASE_PUBLIC_KEY_HEX }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: animyou-final-hub-candidate-private
+          path: ${{ runner.temp }}/hub-final
+      - name: Fetch exact archived qualifying managed packages and prepare immutable rows
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python hybrid/tools/fetch-release-inputs.py --out "$RUNNER_TEMP/inputs"
+          python hybrid/tools/release-input-preflight.py --bitmap-zip "$RUNNER_TEMP/inputs/bitmap-0.0.3-beta-windows-x64.zip" --vector-zip "$RUNNER_TEMP/inputs/vector-0.0.3-beta-windows-x64.zip" --bitmap-proof "$RUNNER_TEMP/inputs/bitmap-windows-qualified-52868236903.zip" --vector-proof "$RUNNER_TEMP/inputs/vector-windows-qualified-52868239622.zip" --out "$RUNNER_TEMP/managed"
+          python - <<'PY'
+          import os,pathlib,json,hashlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"hub-final";q=json.loads((p/"hub-final-qualification.json").read_text(encoding="utf-8-sig"))
+          assert q["status"]=="passed" and q["actual_windows"] is True and q["native_window"] is True and q["uninstall"] is True
+          assert q["run_id"]==os.environ["GITHUB_RUN_ID"] and q["commit"]==os.environ["GITHUB_SHA"] and q["public_key_hex"]==os.environ["ANIMYOU_RELEASE_PUBLIC_KEY_HEX"]
+          for name,field in [("DreamHubSetup.exe","setup_sha256"),("DreamHub.exe","installed_exe_sha256")]:
+              with (p/name).open("rb") as f:assert hashlib.file_digest(f,"sha256").hexdigest()==q[field]
+          PY
+          mkdir "$RUNNER_TEMP/hub-payload"
+          cp "$RUNNER_TEMP/hub-final/DreamHubSetup.exe" "$RUNNER_TEMP/hub-payload/"
+          python hybrid/tools/package.py package --app dreamhub --version 0.90.0 --display 0.90 --channel stable --root "$RUNNER_TEMP/hub-payload" --exe DreamHubSetup.exe --out "$RUNNER_TEMP/hub-package"
+      - name: Sign immutable private candidate index (first-release rehearsal, never publish here)
+        shell: bash
+        env:
+          OWNER_KEY_PEM: ${{ secrets.ANIMYOU_RELEASE_PRIVATE_KEY_PEM }}
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          [[ -n "$OWNER_KEY_PEM" ]] || { echo 'No owner signing secret'; exit 1; }
+          key=$(mktemp "$RUNNER_TEMP/animyou-sign-XXXXXXXX")
+          trap 'rm -f -- "$key"' EXIT
+          printf '%s\n' "$OWNER_KEY_PEM" > "$key"
+          unset OWNER_KEY_PEM
+          python - <<'PY'
+          import os,pathlib,re
+          h=os.environ["ANIMYOU_RELEASE_PUBLIC_KEY_HEX"];assert re.fullmatch("[0-9a-f]{64}",h)
+          (pathlib.Path(os.environ["RUNNER_TEMP"])/"public.der").write_bytes(bytes.fromhex("302a300506032b6570032100"+h))
+          PY
+          openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/public.der" -pubout -out "$RUNNER_TEMP/public.pem"
+          python hybrid/tools/stage_release.py --first-release --sequence 1 --valid-days 30 --key "$key" --public-key "$RUNNER_TEMP/public.pem" --package "$RUNNER_TEMP/hub-package/dreamhub-0.90.0-stable.json" --package "$RUNNER_TEMP/managed/bitmap-0.0.3-stable.json" --package "$RUNNER_TEMP/managed/vector-0.0.3-stable.json" --out "$RUNNER_TEMP/distribution"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: animyou-signed-candidate-private-not-published
+          path: ${{ runner.temp }}/distribution/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  qualify-real-managed-integration:
+    needs: [qualify-hub-public-key, sign-private-candidate]
+    if: github.ref == 'refs/heads/release/animyou-production' && github.ref_protected
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      ANIMYOU_RELEASE_PUBLIC_KEY_HEX: ${{ vars.ANIMYOU_RELEASE_PUBLIC_KEY_HEX }}
+      ANIMYOU_WINDOWS_QUALIFICATION: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: animyou-final-hub-candidate-private
+          path: ${{ runner.temp }}/hub-final
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: animyou-signed-candidate-private-not-published
+          path: ${{ runner.temp }}/distribution
+      - name: Actual signed Hub/Bitmap/Vector Windows distribution integration (no rebuild of Bitmap/Vector)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          rustup toolchain install 1.100.0 --profile minimal
+          rustup default 1.100.0
+          $p=Join-Path $env:RUNNER_TEMP 'hub-final/hub-final-qualification.json'
+          $q=Get-Content -Raw $p | ConvertFrom-Json
+          if($q.status -ne 'passed' -or $q.public_key_hex -ne $env:ANIMYOU_RELEASE_PUBLIC_KEY_HEX){throw 'Final hub qualification missing'}
+          $env:ANIMYOU_EXPECT_HUB_SETUP_SHA256=$q.setup_sha256
+          $env:ANIMYOU_SIGNED_STAGE=Join-Path $env:RUNNER_TEMP 'distribution'
+          $env:ANIMYOU_MANAGED_REPORT=Join-Path $env:RUNNER_TEMP 'managed-qualification.json'
+          python hybrid/tools/sync-frontend.py
+          if($LASTEXITCODE -ne 0){throw 'Frontend prep failed'}
+          cargo test --locked --manifest-path hybrid/native/Cargo.toml --test managed_release real_signed_managed_bitmap_vector -- --ignored --nocapture
+          if($LASTEXITCODE -ne 0){throw 'Actual managed integration failed'}
+          $proof=Get-Content -Raw $env:ANIMYOU_MANAGED_REPORT | ConvertFrom-Json
+          if($proof.status -ne 'passed' -or -not $proof.actual_windows){throw 'No actual Windows evidence'}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: animyou-managed-integration-proof
+          path: ${{ runner.temp }}/managed-qualification.json
+          retention-days: 1
+          if-no-files-found: warn
