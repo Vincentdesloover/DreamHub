@@ -12,7 +12,7 @@ class MaterializerTests(unittest.TestCase):
         self.key=subprocess.check_output(['openssl','pkey','-in',str(self.private),'-pubout','-outform','DER'])[-32:].hex()
         self.now=int(time.time()); self.data=b'fictional package'; self.sha=hashlib.sha256(self.data).hexdigest()
         self.name='chunks/'+self.sha+'.bin'; self.archive=self.root/'test.zip'
-        row={'app':'dreamhub','version':'1.0.0','display_version':'V1.0','channel':'stable','platform':'windows-x86_64','executable':'DreamHubSetup.exe','bytes':len(self.data),'sha256':self.sha,'expanded_bytes':len(self.data),'chunks':[{'bytes':len(self.data),'sha256':self.sha}],'files':{'DreamHubSetup.exe':{'bytes':len(self.data),'sha256':self.sha}}}
+        row={'app':'dreamhub','version':'0.90.1','display_version':'V0.90.1','channel':'stable','platform':'windows-x86_64','executable':'DreamHubSetup.exe','bytes':len(self.data),'sha256':self.sha,'expanded_bytes':len(self.data),'chunks':[{'bytes':len(self.data),'sha256':self.sha}],'files':{'DreamHubSetup.exe':{'bytes':len(self.data),'sha256':self.sha}}}
         self.index={'schema':1,'sequence':1,'issued_at':self.now-10,'expires_at':self.now+1000,'packages':[row]}
     def build(self, index=None, signature=True, extras=(), data=None, omit=False):
         raw=json.dumps(index or self.index,separators=(',',':')).encode(); idx=self.root/'raw'; idx.write_bytes(raw)
@@ -58,6 +58,47 @@ class MaterializerTests(unittest.TestCase):
         src=self.root/'original';dst=self.root/'existing';src.mkdir();dst.mkdir()
         with self.assertRaises(OSError):m.rename_new(src,dst)
         self.assertTrue(src.exists());self.assertTrue(dst.exists())
+    def future_index(self):
+        index=copy.deepcopy(self.index)
+        index['sequence']=3
+        index['packages'][0]['version']='0.90.2'
+        return index
+    def sidecar(self,index,mutate=None,tamper=False):
+        rows=[]
+        for r in index['packages']:
+            if r['app']=='dreamhub':
+                rows.append(dict(version=r['version'],channel=r['channel'],package_sha256=r['sha256'],
+                                 setup_sha256=r['files'][r['executable']]['sha256'],installed_exe_sha256='1'*64))
+        meta=dict(schema=1,sequence=index['sequence'],entries=rows)
+        if mutate: mutate(meta)
+        raw=json.dumps(meta,separators=(',',':')).encode(); doc=self.root/'sidecar'; doc.write_bytes(raw)
+        sig=self.root/'sidecar.sig';subprocess.run(['openssl','pkeyutl','-sign','-rawin','-inkey',str(self.private),'-in',str(doc),'-out',str(sig)],check=True)
+        return [('hub-integrity.json',raw),('hub-integrity.sig',b'0'*64 if tamper else sig.read_bytes())]
+    def test_hub_sidecar_valid_and_idempotent(self):
+        idx=self.future_index(); extras=self.sidecar(idx);self.build(idx,extras=extras)
+        self.assertEqual(self.run_stage(expected_sequence=3),idx)
+        self.assertEqual((self.public/'distribution'/'hub-integrity.json').read_bytes(),extras[0][1])
+        self.assertEqual(self.run_stage(expected_sequence=3),idx)
+    def test_hub_sidecar_required(self):
+        self.build(self.future_index()); self.reject(expected_sequence=3)
+    def test_hub_sidecar_incomplete(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx)[:1]);self.reject(expected_sequence=3)
+    def test_hub_sidecar_tampered(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,tamper=True));self.reject(expected_sequence=3)
+    def test_hub_sidecar_sequence_mismatch(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x.update(sequence=2)));self.reject(expected_sequence=3)
+    def test_hub_sidecar_package_mismatch(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x['entries'][0].update(package_sha256='0'*64)));self.reject(expected_sequence=3)
+    def test_hub_sidecar_setup_mismatch(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x['entries'][0].update(setup_sha256='0'*64)));self.reject(expected_sequence=3)
+    def test_hub_sidecar_unknown_field(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x['entries'][0].update(unexpected=True)));self.reject(expected_sequence=3)
+    def test_hub_sidecar_duplicate_entry(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x['entries'].append(x['entries'][0].copy())));self.reject(expected_sequence=3)
+    def test_hub_sidecar_missing_eligible_entry(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x.update(entries=[])));self.reject(expected_sequence=3)
+    def test_hub_sidecar_bad_pe_hash(self):
+        idx=self.future_index();self.build(idx,extras=self.sidecar(idx,lambda x:x['entries'][0].update(installed_exe_sha256='invalid')));self.reject(expected_sequence=3)
     def test_exact_url(self):
         self.assertEqual(m.exact_url('v0.1','dist.zip'),'https://github.com/Vincentdesloover/DreamHub/releases/download/v0.1/dist.zip')
         for tag,asset in [('x/../y','dist.zip'),('x','../dist.zip'),('x','dist.zip?token=1')]:
