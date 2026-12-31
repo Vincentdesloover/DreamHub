@@ -42,7 +42,7 @@ $r=[ordered]@{
  managed_uninstalled_from_ui=$false;hub_uninstalled=$false;witnesses_preserved=$false
  official_index_sequence=$null;setup_sha256=$null;exe_sha256=$null;old_setup_sha256=$null;old_exe_sha256=$null
  bitmap_exe_sha256=$null;vector_exe_sha256=$null
- checks=@();screenshots=@();error=$null;ui_method='Windows UI Automation and actual HWND client captures, no debugger'
+ installed_exe_artifact_sha256=$null;checks=@();screenshots=@();error=$null;ui_method='Windows UI Automation and actual HWND client captures, no debugger'
 }
 function Save-Report { $r|ConvertTo-Json -Depth 10|Set-Content -Encoding utf8 $reportPath }
 function Check([string]$s){$r.checks+= $s;Save-Report;Write-Host "PASS $s"}
@@ -309,6 +309,12 @@ try{
  Capture-Client 'after-managed-uninstall'
  Stop-Hub
  Need ((Sha $pref) -eq $oldPrefSha -and (Sha $prefWitness) -eq $prefWitnessSha -and (Sha $doc) -eq $docSha) 'Managed uninstall modified user preferences or document witness'
+ Need ((Sha $exe) -eq $r.exe_sha256) 'Installed Hub executable changed during actual UI qualification'
+ $artifactExe=Join-Path $ReportDir 'DreamHub.exe'
+ Copy-Item -LiteralPath $exe -Destination $artifactExe -Force
+ $r.installed_exe_artifact_sha256=Sha $artifactExe
+ Need ($r.installed_exe_artifact_sha256 -eq $r.exe_sha256) 'Archived installed executable differs'
+ Save-Report
  $uninstaller=@(Get-ChildItem -LiteralPath $install -Filter 'uninstall*.exe')
  Need ($uninstaller.Count -eq 1) 'Hub uninstaller missing'
  $un=Start-Process -FilePath $uninstaller[0].FullName -ArgumentList '/S' -Wait -PassThru
