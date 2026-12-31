@@ -15,6 +15,8 @@ fixture=r'''window.__calls=[];window.__errors=[];window.__events={};window.__mod
 window.__state={installed:{},available:{},history:{},store:'C:\\QA',channel:'stable',auto_update:false,hub_auto_update:window.__auto,hub_version:'0.90.2',hub_updates:[],hub_update_message:'',hub_failed_version:window.__failed,hub_relaunch_pending:false,message:'',release_key:true};
 window.__TAURI__={event:{listen:async(name,cb)=>{window.__events[name]=cb}},core:{invoke:async(cmd,args)=>{window.__calls.push({cmd,args});
 if(cmd==='native_catalog')return __CATALOG__;
+if(cmd==='native_update_ready')return localStorage.getItem('qa-relaunch')==='1';
+if(cmd==='native_update_result')return {status:'installed',running:'0.90.2',target:'0.90.2',message:'DreamHub mis à jour et redémarré (IPC fixture)'};
 if(cmd==='native_refresh'){if(window.__mode==='offline'){window.__state.hub_updates=[];window.__state.hub_update_message='Mise à jour de DreamHub indisponible : preuve signée absente';window.__state.message='Catalogue signé indisponible';}else{window.__state.hub_updates=[{version:'0.90.3',display_version:'V0.90.3',channel:'stable',restore:false},{version:'0.90.1',display_version:'0.90.1',channel:'stable',restore:true}];window.__state.hub_update_message='Mises à jour de DreamHub vérifiées';window.__state.message='Catalogue Windows signé vérifié';}}
 if(cmd==='native_hub_settings'){window.__state.hub_auto_update=args.enabled;localStorage.setItem('qa-auto',args.enabled?'1':'0');}
 if(cmd==='native_settings'){window.__state.channel=args.channel;window.__state.auto_update=args.autoUpdate;}
@@ -40,6 +42,7 @@ try:
   page.evaluate("localStorage.setItem('qa-failed','0.90.3')");page.reload();page.wait_for_function("()=>window.__calls.some(x=>x.cmd==='native_update_ready')");page.wait_for_timeout(200)
   check('failed version not automatically retried on next startup',page.evaluate("window.__calls.filter(x=>x.cmd==='native_self_update').length")==0)
   page.get_by_role('button',name='Paramètres').click();page.get_by_role('button',name='Restaurer V0.90.1').click();check('rollback always explicit confirmation', 'Restaurer V0.90.1' in page.locator('#nativeConfirmTitle').inner_text());page.locator('#nativeConfirmYes').click();page.wait_for_function("()=>window.__calls.some(x=>x.cmd==='native_self_update')");check('rollback dispatch exact older version with explicit confirmation', page.evaluate("window.__calls.filter(x=>x.cmd==='native_self_update').at(-1).args")=={'version':'0.90.1','restore':True,'confirmed':True})
+  page.evaluate("localStorage.setItem('qa-relaunch','1')");page.reload();page.wait_for_function("()=>document.getElementById('hubUpdateStatus').textContent.includes('mis à jour et redémarré')");check('post-ACK result rendered independently of network refresh',page.evaluate("window.__calls.some(x=>x.cmd==='native_update_result')"))
   check('no external WebView HTTP or catalogue fetch',all(x.startswith(url) for x in requests) and not any(x.endswith('/catalog.json') for x in requests));browser.close()
  report={'status':'passed','scope':'actual Chromium DOM/entry points, exact CSP, mocked IPC only; no Windows installer claim','checks':checks,'production_csp':csp}
  if a.report:a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2))

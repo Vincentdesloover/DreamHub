@@ -267,10 +267,16 @@ fn native_hub_settings(window:tauri::WebviewWindow,state:State<'_,AppState>,enab
     r.hub_auto_update=enabled;Ok(status_of(&r))
 }
 #[tauri::command]
-fn native_update_ready(window:tauri::WebviewWindow)->Result<(),String>{
+fn native_update_ready(window:tauri::WebviewWindow)->Result<bool,String>{
     if window.label()!="main"{return Err("Confirmation de démarrage réservée à la fenêtre principale".into());}
     #[cfg(windows)] {self_update::mark_ready()?;}
-    Ok(())
+    Ok(std::env::var_os("ANIMYOU_SELF_UPDATE_JOB").is_some())
+}
+#[tauri::command]
+fn native_update_result(window:tauri::WebviewWindow)->Result<Option<serde_json::Value>,String>{
+    if window.label()!="main"{return Err("Résultat réservé à la fenêtre principale".into());}
+    #[cfg(windows)] {return self_update::last_result().map(serde_json::to_value).transpose().map_err(e);}
+    #[cfg(not(windows))] {Ok(None)}
 }
 fn config_write(path: &Path, p: &Preferences) -> Result<(), String> {
     let parent = path.parent().ok_or("Dossier de configuration invalide")?;
@@ -795,6 +801,7 @@ fn main() {
             native_settings,
             native_hub_settings,
             native_update_ready,
+            native_update_result,
             native_install,
             native_self_update,
             native_uninstall,
