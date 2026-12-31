@@ -19,6 +19,21 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 const ORIGIN: &str = "https://dreamhub.animyou.workers.dev";
 const CATALOG: &str = include_str!("../frontend/catalog.json");
+fn catalog_rows() -> Result<Vec<serde_json::Value>, String> {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(CATALOG).map_err(e)?;
+    if rows.is_empty() {
+        return Err("Catalogue local embarqué vide".into());
+    }
+    Ok(rows)
+}
+// Static bundled metadata only: no arbitrary filesystem or network access.
+#[tauri::command]
+fn native_catalog(window: tauri::WebviewWindow) -> Result<Vec<serde_json::Value>, String> {
+    if window.label() != "main" {
+        return Err("Catalogue local réservé à la fenêtre principale".into());
+    }
+    catalog_rows()
+}
 const PUBLIC_KEY: Option<&str> = option_env!("ANIMYOU_RELEASE_PUBLIC_KEY_HEX");
 fn e(x: impl std::fmt::Display) -> String {
     x.to_string()
@@ -317,7 +332,11 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
         match fetched {
             Ok(idx) => {
                 if let Some(store) = r.store.as_mut() {
-                    store.accept_index(&idx)?;
+                    if let Err(err) = store.accept_index(&idx) {
+                        r.index = None;
+                        r.message = format!("Catalogue Windows signé refusé : {err}");
+                        return Err(r.message.clone());
+                    }
                 }
                 r.index = Some(idx);
                 r.message = "Catalogue Windows signé vérifié".into();
@@ -325,8 +344,9 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
             }
             Err(err) => {
                 r.index = None;
-                r.message = err.clone();
-                Err(err)
+                let message = format!("Vérification des paquets Windows indisponible ; catalogue local conservé : {err}");
+                r.message = message.clone();
+                Err(message)
             }
         }
     })
@@ -687,7 +707,7 @@ async fn native_launch(
 }
 #[tauri::command]
 fn native_open_web(app: AppHandle, id: String) -> Result<(), String> {
-    let list: Vec<serde_json::Value> = serde_json::from_str(CATALOG).map_err(e)?;
+    let list = catalog_rows()?;
     let row = list
         .iter()
         .find(|x| x.get("id").and_then(|v| v.as_str()) == Some(&id))
@@ -759,6 +779,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             native_status,
+            native_catalog,
             native_choose_store,
             native_refresh,
             native_settings,
