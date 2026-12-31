@@ -108,22 +108,25 @@ function Root {
  $h=Handle;if($h -eq [IntPtr]::Zero){return $null}
  return [System.Windows.Automation.AutomationElement]::FromHandle($h)
 }
-function Find-Named([string]$name,[string]$type='',[bool]$partial=$false){
+function Find-Named([string]$name,[string]$type='',[bool]$partial=$false,[bool]$enabled=$false,[bool]$unique=$false){
  $root=Root;if($null -eq $root){return $null}
  if($partial){$condition=[System.Windows.Automation.Condition]::TrueCondition}else{
   $condition=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$name,[System.Windows.Automation.PropertyConditionFlags]::IgnoreCase)
  }
  $nodes=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
+ $matched=$null
  foreach($element in $nodes){
   try{
    $cur=$element.Current
-   if($cur.IsOffscreen){continue}
+   if($cur.IsOffscreen -or ($enabled -and -not $cur.IsEnabled)){continue}
    if($type -and $cur.ControlType.ProgrammaticName -ne "ControlType.$type"){continue}
    if($partial -and ([string]$cur.Name).IndexOf($name,[StringComparison]::OrdinalIgnoreCase) -lt 0){continue}
-   return $element
+   if(-not $unique){return $element}
+   if($null -ne $matched){return $null}
+   $matched=$element
   }catch{}
  }
- return $null
+ return $matched
 }
 function Wait-Named([string]$name,[string]$type='',[int]$seconds=45,[bool]$partial=$false){
  $watch=[Diagnostics.Stopwatch]::StartNew()
@@ -135,8 +138,10 @@ function Wait-Named([string]$name,[string]$type='',[int]$seconds=45,[bool]$parti
 }
 function Front {
  $h=Handle;Need ($h -ne [IntPtr]::Zero) 'Native Hub window missing'
- [void][HubUiNative]::ShowWindow($h,5)
- [void][HubUiNative]::SetForegroundWindow($h)
+ if([HubUiNative]::GetForegroundWindow() -ne $h){
+  [void][HubUiNative]::ShowWindow($h,5)
+  [void][HubUiNative]::SetForegroundWindow($h)
+ }
  if([HubUiNative]::GetForegroundWindow() -ne $h){
   $shell=New-Object -ComObject WScript.Shell;[void]$shell.AppActivate($script:hubProcess.Id)
  }
@@ -144,9 +149,36 @@ function Front {
  Need ([HubUiNative]::GetForegroundWindow() -eq $h) 'Cannot safely focus the isolated native Hub window'
  return $h
 }
-function Click-Control([System.Windows.Automation.AutomationElement]$element){
- Need ($element.Current.IsEnabled -and -not $element.Current.IsOffscreen) 'Actual UI control is disabled or not visible'
- $h=Front;$p=$null
+# Focus/load and nativeCall deliberately disable and replace card DOM controls.
+# Wait for two successive actual ready observations; reacquire after focus/capture.
+# No retry of an invocation or physical click: actions happen at most once.
+function Wait-EnabledNamed([string]$name,[string]$type='',[int]$seconds=90,[string]$card='',[string]$dialog=''){
+ $watch=[Diagnostics.Stopwatch]::StartNew()
+ $readyOnce=$false
+ do{
+  try{
+   $scopeOk=(-not $card) -or (($null -ne (Find-Named '1 application')) -and ($null -ne (Find-Named $card 'Text')))
+   if($dialog){$scopeOk=$scopeOk -and ($null -ne (Find-Named $dialog))}
+   $candidate=$null
+   if($scopeOk){$candidate=Find-Named $name $type $false $true $true}
+   if($null -ne $candidate -and $candidate.Current.IsEnabled -and -not $candidate.Current.IsOffscreen){
+    if($readyOnce){return $candidate}
+    $readyOnce=$true
+   }else{$readyOnce=$false}
+  }catch{
+   if($script:hubProcess.HasExited){throw}
+   $readyOnce=$false
+  }
+  Start-Sleep -Milliseconds 350
+ }while($watch.Elapsed.TotalSeconds -lt $seconds)
+ throw "No unique visible enabled actual UI control within bounded wait: $name (card=$card)"
+}
+function Click-Control([string]$name,[string]$type='',[string]$card='',[int]$seconds=90,[string]$dialog=''){
+ $h=Front
+ $element=Wait-EnabledNamed $name $type $seconds $card $dialog
+ Need ($element.Current.IsEnabled -and -not $element.Current.IsOffscreen) 'Actual UI control became disabled or not visible before action'
+ Need ([HubUiNative]::GetForegroundWindow() -eq $h -and (Handle) -eq $h) 'Actual Hub lost focus before action'
+ $p=$null
  if($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern,[ref]$p)){
   ([System.Windows.Automation.InvokePattern]$p).Invoke();return
  }
@@ -161,8 +193,7 @@ function Click-Control([System.Windows.Automation.AutomationElement]$element){
 function Search([string]$query){
  # Vector also matches AniToon description; the preserved VectorLab alias is unique.
  if($query -eq 'Vector'){$query='VectorLab'}
- $field=Wait-Named 'Rechercher une application' 'Edit'
- $h=Front;$field.SetFocus()
+ $h=Front;$field=Wait-EnabledNamed 'Rechercher une application' 'Edit';$field.SetFocus()
  [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
  if($query){[System.Windows.Forms.SendKeys]::SendWait($query)}
  Start-Sleep -Milliseconds 150
@@ -206,9 +237,9 @@ function App-State([string]$app) {
 }
 function Install-App-Through-Ui([string]$name,[string]$app,[string]$expectedExe,[string]$expectedPackage){
  Search $name;[void](Wait-Named '1 application');[void](Wait-Named $name)
- $button=Wait-Named 'Installer Windows' 'Button' 100
+ [void](Wait-EnabledNamed 'Installer Windows' 'Button' 100 $name)
  Capture-Client "$app-available"
- Click-Control $button
+ Click-Control 'Installer Windows' 'Button' $name 100
  Wait-Until { $null -ne (App-State $app) } "$app installed by actual UI action" 360
  $row=App-State $app
  Need ($row.app -eq $app -and $row.version -eq '0.0.3' -and $row.channel -eq 'stable') 'Wrong signed app version'
@@ -217,8 +248,7 @@ function Install-App-Through-Ui([string]$name,[string]$app,[string]$expectedExe,
  $installed=Join-Path $dir $row.executable
  Need ((Sha $installed) -eq $expectedExe) 'Installed app PE differs from exact qualified payload'
  Need (Test-Path (Join-Path (Join-Path $script:store 'receipts') ($row.package_sha256+'.json'))) 'Signed installation receipt missing'
- $open=Wait-Named 'Ouvrir Windows' 'Button' 90
- Need $open.Current.IsEnabled 'Actual installed UI launch action is disabled'
+ [void](Wait-EnabledNamed 'Ouvrir Windows' 'Button' 90 $name)
  Capture-Client "$app-installed"
  $r[$app+'_exe_sha256']=Sha $installed
  $r[$app+'_installed_from_ui']=$true
@@ -228,12 +258,13 @@ function Install-App-Through-Ui([string]$name,[string]$app,[string]$expectedExe,
 # source and construct the exact French Unicode labels; no match is relaxed.
 function Uninstall-App-Through-Ui([string]$name,[string]$app){
  Search $name
- Click-Control (Wait-Named "Options de $name" 'Button')
- Click-Control (Wait-Named ('D'+[char]0x00e9+'sinstaller'))
+ Click-Control "Options de $name" 'Button' $name
+ Click-Control ('D'+[char]0x00e9+'sinstaller') '' $name
  [void](Wait-Named ("D"+[char]0x00e9+"sinstaller $name"))
- Click-Control (Wait-Named 'Confirmer' 'Button')
+ # Modal contains the exact app in its title; background card is legitimately hidden.
+ Click-Control 'Confirmer' 'Button' '' 90 ("D"+[char]0x00e9+"sinstaller $name")
  Wait-Until { $null -eq (App-State $app) } "$app removed through actual UI confirmation" 120
- [void](Wait-Named 'Installer Windows' 'Button' 60)
+ [void](Wait-EnabledNamed 'Installer Windows' 'Button' 60 $name)
  Check "actual $name UI uninstall confirmed"
 }
 try{
@@ -288,7 +319,7 @@ try{
  $r.offline_installer_hidden=$true
  Search '';[void](Wait-Named '23 applications')
  Search 'Bitmap'
- Click-Control (Wait-Named 'Ajouter aux favoris : Bitmap' 'Button')
+ Click-Control 'Ajouter aux favoris : Bitmap' 'Button' 'Bitmap'
  [void](Wait-Named 'Retirer des favoris : Bitmap' 'Button')
  Search ''
  Check 'actual search, all three web additions, and offline fail-closed install actions'
@@ -336,7 +367,7 @@ try{
  try{
    $root=Root
    if($root){$nodes=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition);$labels=@()
-    foreach($element in $nodes){if($labels.Count -ge 80){break};try{$cur=$element.Current;if(-not $cur.IsOffscreen -and $cur.Name){$label=[string]$cur.Name;$labels+= [ordered]@{name=$label.Substring(0,[Math]::Min(100,$label.Length));type=$cur.ControlType.ProgrammaticName}}}catch{}}
+    foreach($element in $nodes){if($labels.Count -ge 80){break};try{$cur=$element.Current;if(-not $cur.IsOffscreen -and $cur.Name){$label=[string]$cur.Name;$labels+= [ordered]@{name=$label.Substring(0,[Math]::Min(100,$label.Length));type=$cur.ControlType.ProgrammaticName;enabled=$cur.IsEnabled;offscreen=$cur.IsOffscreen}}}catch{}}
     $r.failure_accessible_controls=$labels
    }
  }catch{$r.failure_uia_error_type=$_.Exception.GetType().Name}
