@@ -1,7 +1,7 @@
 {
-  "tag": "animyou-distribution-seq2",
-  "asset": "Animyou-signed-distribution-sequence-2.zip",
-  "sha256": "180186199ec5c2173151aa5403a69278efef6878a514689ff7a0bbe719d7f236",
-  "bytes": 282373433,
-  "sequence": 2
+  "tag": "animyou-distribution-seq3",
+  "asset": "Animyou-signed-distribution-sequence-3.zip",
+  "sha256": "7982a55b4eb328b0cea9f3f00fbbd75c58be7c59f4ff51fdc3253202fe160d47",
+  "bytes": 285314855,
+  "sequence": 3
 }

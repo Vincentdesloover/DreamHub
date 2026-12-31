@@ -23,6 +23,8 @@ ASSET_HOSTS = frozenset({"release-assets.githubusercontent.com", "objects.github
                          "github-releases.githubusercontent.com"})
 CHUNK_LIMIT = 20 * 1024 * 1024
 INDEX_LIMIT = 2 * 1024 * 1024
+HUB_INTEGRITY_LIMIT = 128 * 1024
+HUB_INTEGRITY_NAMES = frozenset({'hub-integrity.json', 'hub-integrity.sig'})
 ZIP_LIMIT = 1024 * 1024 * 1024
 MAX_CHUNKS = ZIP_LIMIT // CHUNK_LIMIT + 10_000
 SHA = re.compile(r"[a-f0-9]{64}\Z")
@@ -132,11 +134,46 @@ def safe_member(info):
             "Unsupported ZIP compression")
     if name == "index.json":
         return INDEX_LIMIT
-    if name == "index.sig":
+    if name == "hub-integrity.json":
+        return HUB_INTEGRITY_LIMIT
+    if name in {"index.sig", "hub-integrity.sig"}:
         require(info.file_size == 64, "Signature size mismatch")
         return 64
     require(CHUNK_NAME.fullmatch(name) is not None, "Unexpected ZIP member")
     return CHUNK_LIMIT
+
+def hub_integrity_rows(index):
+    """The broken 0.90.0 is not an eligible rollback target."""
+    return {(r["version"], r["channel"]):r for r in index["packages"]
+            if r["app"] == "dreamhub" and tuple(map(int,r["version"].split("."))) >= (0,90,1)}
+
+def requires_hub_integrity(index):
+    return any(tuple(map(int,v.split("."))) >= (0,90,2) for v,_ in hub_integrity_rows(index))
+
+def validate_hub_integrity(index, metadata):
+    require(type(metadata) is dict and set(metadata)=={"schema","sequence","entries"}
+            and type(metadata["schema"]) is int and metadata["schema"]==1
+            and type(metadata["sequence"]) is int and metadata["sequence"]==index["sequence"],
+            "Hub integrity schema or sequence mismatch")
+    rows = hub_integrity_rows(index)
+    entries = metadata["entries"]
+    require(type(entries) is list and len(entries)==len(rows), "Incomplete Hub integrity inventory")
+    seen=set()
+    for entry in entries:
+        require(type(entry) is dict and set(entry)=={"version","channel","package_sha256","setup_sha256","installed_exe_sha256"},
+                "Invalid Hub integrity entry")
+        require(isinstance(entry["version"],str) and isinstance(entry["channel"],str)
+                and all(digest(entry[field]) for field in ("package_sha256","setup_sha256","installed_exe_sha256")),
+                "Invalid Hub integrity binding")
+        identity=(entry["version"],entry["channel"])
+        require(identity not in seen and identity in rows,"Duplicate or unexpected Hub integrity identity")
+        row=rows[identity]
+        require(entry["package_sha256"]==row["sha256"]
+                and entry["setup_sha256"]==row["files"][row["executable"]]["sha256"],
+                "Hub integrity package or setup mismatch")
+        seen.add(identity)
+    require(seen==set(rows),"Missing Hub integrity row")
+    return metadata
 
 def unpack_verified(zip_path, stage, expected_sha, expected_size, expected_sequence, key_hex, work,
                     *, now=None):
@@ -148,11 +185,11 @@ def unpack_verified(zip_path, stage, expected_sha, expected_size, expected_seque
         total = 0
         for info in z.infolist():
             require(info.filename not in info_by_name, "Duplicate ZIP member")
-            require(len(info_by_name) < MAX_CHUNKS+3, "Too many ZIP members")
+            require(len(info_by_name) < MAX_CHUNKS+5, "Too many ZIP members")
             limit = safe_member(info)
             require(info.file_size <= limit, "ZIP member exceeds bound")
             total += info.file_size
-            require(total <= ZIP_LIMIT+INDEX_LIMIT+64, "ZIP expansion exceeds bound")
+            require(total <= ZIP_LIMIT+INDEX_LIMIT+64+HUB_INTEGRITY_LIMIT+64, "ZIP expansion exceeds bound")
             info_by_name[info.filename] = info
         require("index.json" in info_by_name and "index.sig" in info_by_name,
                 "Missing signed index")
@@ -212,7 +249,18 @@ def unpack_verified(zip_path, stage, expected_sha, expected_size, expected_seque
                 name = "chunks/"+c["sha256"]+".bin"
                 require(name not in expected or expected[name]==c["bytes"], "Conflicting shared chunk")
                 expected[name] = c["bytes"]
-        actual = set(info_by_name)-{"index.json","index.sig","chunks/"}
+        sidecar_names = set(info_by_name) & HUB_INTEGRITY_NAMES
+        require(not sidecar_names or sidecar_names == HUB_INTEGRITY_NAMES,"Incomplete Hub integrity sidecar")
+        require(not requires_hub_integrity(index) or sidecar_names == HUB_INTEGRITY_NAMES,
+                "Missing required Hub integrity sidecar")
+        if sidecar_names:
+            for name in sorted(sidecar_names):
+                (stage/name).write_bytes(z.read(info_by_name[name]))
+            verify_signature(stage/"hub-integrity.json",stage/"hub-integrity.sig",key_hex,work)
+            metadata=json.loads((stage/"hub-integrity.json").read_text(encoding="utf-8"),
+                                object_pairs_hook=unique_object,parse_constant=lambda _: require(False,"Invalid JSON constant"))
+            validate_hub_integrity(index,metadata)
+        actual = set(info_by_name)-{"index.json","index.sig","chunks/"}-sidecar_names
         require(actual == set(expected), "Archive does not exactly match signed chunk inventory")
         for name, size in expected.items():
             nfo = info_by_name[name]
@@ -259,7 +307,7 @@ def same_tree(stage, destination):
             require(not path.is_symlink() and (path.is_file() or path.is_dir()), "Existing distribution special file")
             rel = path.relative_to(base).as_posix()
             require((path.is_dir() and rel=="chunks") or (path.is_file() and
-                    (rel in {"index.json","index.sig"} or CHUNK_NAME.fullmatch(rel))),
+                    (rel in {"index.json","index.sig"}|HUB_INTEGRITY_NAMES or CHUNK_NAME.fullmatch(rel))),
                     "Unexpected existing distribution path")
             if path.is_file():
                 actual.add(rel)
