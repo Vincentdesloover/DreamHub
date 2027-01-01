@@ -53,26 +53,100 @@ const suiteIcons={dreamphoto:'DreamPhoto.png',evolution:'Evolution.png',pvp:'PVP
 function applicationIcon(a){const el=create('span','appicon',a.initials);el.setAttribute('aria-hidden','true');const file=suiteIcons[a.id];if(file){const img=create('img','suite-icon');img.src='icons/'+file;img.alt='';img.onerror=()=>el.replaceChildren(document.createTextNode(a.initials));el.replaceChildren(img)}return el}
 function externalInstall(a){return native?nativeState.standalone?.[a.id]:null}
 function rec(a){return connected&&local[a.id]?local[a.id]:null}
-function updateAvailable(a){const record=rec(a);return !!(record&&a.packageVersion&&newer(a.packageVersion,record.version))}
-function onlineAvailable(a){return a.kind==='web'&&!!safeURL(a.url)&&(a.published===true||a.webVerified===true)}
-function available(a){return onlineAvailable(a)||!!rec(a)||(native&&!!a.packageVersion)||!!(a.kind==='desktop'&&(a.packageVersion||(a.manualInstall&&safeURL(a.download))))}
-function canInstall(a){if(native)return !externalInstall(a)&&!!a.packageVersion&&(!rec(a)||updateAvailable(a));return onlineAvailable(a)&&a.pwa===true||a.kind==='desktop'&&(!rec(a)||updateAvailable(a))&&!!(a.manualInstall&&safeURL(a.download)||!a.manualInstall&&a.packageVersion)}
+function updateAvailable(a){const record=rec(a);return !!(native&&record?.healthy&&a.packageVersion&&newer(a.packageVersion,record.version))}
+let browserPlatformView=null,browserPlatformReader=null,browserPlatformFlight=null;
+function browserPlatform(a,platform){return browserPlatformView?.platforms?.[a.id]?.[platform]||null;}
+function webChoice(a){
+ const verified=!native&&browserPlatform(a,'web');
+ if(verified)return {available:verified.available===true&&!!safeURL(verified.url)&&safeURL(verified.url)===safeURL(a.url),url:safeURL(verified.url),message:verified.verified?'Ouvrir la version web officielle':'Ouvrir la dernière adresse web publiée connue'};
+ const url=safeURL(a.url);
+ return {available:a.kind==='web'&&!!url&&a.published===true,url,message:a.published===true?'Ouvrir la dernière adresse web publiée connue':'Aucune version web publiée'};
+}
+function onlineAvailable(a){return webChoice(a).available}
+function openOfficialWeb(a){const web=webChoice(a);if(!web.available)return;if(native)nativeWeb(a);else window.open(web.url,'_blank','noopener,noreferrer')}
+function nativeWindowsPackage(a){return native&&Object.hasOwn(nativeState.available||{},a.id)?nativeState.available[a.id]:null;}
+function platformChoices(a){
+ const rows=[];
+ if(native){
+   const record=rec(a),pkg=nativeWindowsPackage(a),external=externalInstall(a),pkgVersion=pkg?.display_version||pkg?.version||'',installed=record?.display_version||record?.version||'';
+   if(external)rows.push({platform:'Windows',enabled:false,version:pkgVersion||external,action:'Installation externe',reason:'Installation indépendante non vérifiée. Utilise son propre gestionnaire.'});
+   else if(record&&!record.healthy)rows.push({platform:'Windows',enabled:false,version:installed,action:'Intégrité en échec',reason:'Exécutable installé non authentifié.'});
+   else if(record&&record.healthy){const update=!!pkg&&newer(pkg.version,record.version);rows.push({platform:'Windows',enabled:!busy&&!nativeFlight&&!nativeUpdating,version:update?pkgVersion:installed,action:update?'Mettre à jour':pkg?'Ouvrir':'Ouvrir installé',kind:update?'update':'open',reason:pkg?'Version locale authentifiée':'Version installée authentifiée ; dernière version distante non vérifiée'});}
+   else if(pkg)rows.push({platform:'Windows',enabled:!busy&&!nativeFlight&&!nativeUpdating,version:pkgVersion,action:'Installer',kind:'install',reason:'Paquet Windows x86-64 signé et vérifié par Forge'});
+   else rows.push({platform:'Windows',enabled:false,version:'',action:'Indisponible',reason:'Aucune version Windows compatible signée et vérifiée.'});
+ }else{
+   const pkg=browserPlatform(a,'windows'),valid=pkg?.available===true&&pkg?.verified===true;
+   rows.push({platform:'Windows',enabled:valid,version:pkg?.displayVersion||pkg?.version||'',action:valid?'Installer via Forge Windows':'Indisponible',kind:valid?'guide':null,reason:valid?'Paquet Windows x86-64 signé ; installation par Forge Windows':'Aucune version Windows compatible vérifiée.'});
+ }
+ // No signed macOS/Linux distribution exists yet. Metadata alone cannot authorize code.
+ rows.push({platform:'macOS',enabled:false,version:'',action:'Indisponible',reason:'Aucune version native macOS validée et publiée.'});
+ rows.push({platform:'Linux',enabled:false,version:'',action:'Indisponible',reason:'Aucune version native Linux validée et publiée.'});
+ return rows;
+}
+async function platformAction(a,chosen){
+ if(!native&&chosen.kind==='guide'){
+  try{const latest=await browserPlatformReader.snapshot();if(!latest||!catalogRowsOK(latest.rows)||!latest.platforms)throw Error('Catalogue invalide');browserPlatformView=latest;}
+  catch(error){$('notice').textContent='Version Windows non vérifiée ; ouvre Forge Windows pour vérifier.';return;}
+ }
+ const current=platformChoices(a).find(r=>r.platform===chosen.platform);
+ if(!current?.enabled||current.kind!==chosen.kind||current.version!==chosen.version){$('notice').textContent='Disponibilité modifiée ; vérifie les versions puis réessaie.';render();return;}
+ if(native){if(current.kind==='open')nativeLaunch(a);else if(['install','update'].includes(current.kind))nativeInstall(a);return;}
+ if(current.kind==='guide'){
+  $('windowsGuideTitle').textContent='Installer '+a.name+' sur Windows';
+  $('windowsGuideText').textContent='Version Windows x86-64 publiée et signée : V'+String(current.version).replace(/^v/i,'')+'.';
+  $('windowsInstallGuide').showModal();
+ }
+}
+function cardActions(a){return ForgeCards.actions(a.name,webChoice(a),()=>openOfficialWeb(a),trigger=>showInstallerMenu(a,trigger));}
+function cardState(a){
+ if(native){const record=rec(a);if(record&&!record.healthy)return 'Intégrité Windows en échec';if(externalInstall(a))return 'Windows externe · non vérifiée';}
+ else if(rec(a))return 'Gestionnaire historique · installation non vérifiée';
+ return '';
+}
+function available(a){return onlineAvailable(a)||platformChoices(a).some(x=>x.enabled)||!!rec(a)}
 function versionLabel(a){return a.version?'V'+String(a.version).replace(/^v/i,'')+(a.channel?' · '+a.channel:''):'Version non renseignée'}
 function stateLabel(a){const record=rec(a);if(native){const pkg=nativeState.available?.[a.id];if(record)return 'Windows V'+record.display_version+(!record.healthy?' · intégrité en échec':'')+(pkg&&updateAvailable(a)?' · V'+pkg.display_version+' disponible':'');if(externalInstall(a))return 'Windows V'+externalInstall(a)+' · externe, non vérifiée';if(pkg)return 'Windows V'+pkg.display_version+' disponible';if(a.url)return a.pwa?'PWA · Windows non publié':a.published?'Web · Windows non publié':'Adresse web documentée · disponibilité non vérifiée';return a.kind==='project'?'Prototype local':a.manualInstall?'Installateur indépendant':'Windows indisponible';}if(updateAvailable(a))return 'Mise à jour vérifiée';if(record)return 'Installée · V'+record.version;if(a.kind==='project')return 'Prototype local';if(a.kind==='android')return 'Prototype Android';if(a.kind==='desktop')return a.manualInstall?'Installateur privé':a.packageVersion?'Package vérifié':'Installation non vérifiée';if(a.webVerified||a.published)return a.webVerified?'En ligne':'Dernière publication vérifiée';return 'État non vérifié'}
 function favorite(a){if(favorites.has(a.id))favorites.delete(a.id);else favorites.add(a.id);write('dreamhub-favorites',[...favorites]);closeMenu();render()}
-function openApp(a){if(native){if(rec(a))return nativeLaunch(a);return nativeWeb(a)}if(rec(a))return action(a,'launch');const url=safeURL(a.url)||safeURL(a.projectUrl);if(url)window.open(url,'_blank','noopener,noreferrer');else if(a.manualInstall&&safeURL(a.download))window.open(safeURL(a.download),'_blank','noopener,noreferrer');else showInfo(a)}
-function installApp(a){if(native)return nativeInstall(a);if(a.kind==='web'){const url=safeURL(a.url);if(!canInstall(a)||!url)return;$('installTitle').textContent='Installer '+a.name;$('openInstallSite').href=url;$('installApp').showModal();return}if(a.manualInstall&&safeURL(a.download)){window.open(safeURL(a.download),'_blank','noopener,noreferrer');return}if(a.kind==='desktop')action(a,'install')}
-function openControl(a){if(native){if(rec(a))return button('Ouvrir Windows','primary',()=>nativeLaunch(a),!rec(a).healthy);if(safeURL(a.url))return button(a.pwa?'Ouvrir PWA':'Ouvrir web','primary',()=>nativeWeb(a));if(safeURL(a.download)||safeURL(a.projectUrl))return button('Ouvrir','secondary',()=>nativeWeb(a));return button('Informations','secondary',()=>showInfo(a));}if(rec(a))return button('Ouvrir','primary',()=>action(a,'launch'),busy);const url=safeURL(a.url);if(url)return link('Ouvrir',url,'primary');if(safeURL(a.projectUrl))return link('Projet',safeURL(a.projectUrl),'secondary');if(a.manualInstall&&safeURL(a.download))return link('Installateur',safeURL(a.download),'primary');return button('Informations','secondary',()=>showInfo(a))}
-function closeMenu(){const menu=$('menu');if(menu&&!menu.hidden){menu.hidden=true;menu.replaceChildren();if(menuTrigger)menuTrigger.setAttribute('aria-expanded','false');menuTrigger=null}}
+function installApp(a){if(native||a.kind!=='web'||a.pwa!==true||!onlineAvailable(a))return;const url=webChoice(a).url;if(!url)return;$('installTitle').textContent='Installer la PWA '+a.name;$('openInstallSite').href=url;$('installApp').showModal();}
+function closeMenu(){const menu=$('menu');if(menu&&!menu.hidden){menu.hidden=true;menu.classList.remove('forge-platform-menu');menu.removeAttribute('aria-label');menu.replaceChildren();if(menuTrigger)menuTrigger.setAttribute('aria-expanded','false');menuTrigger=null}}
+function setupMenu(trigger,label,platform=false){
+ const menu=$('menu');if(menuTrigger===trigger&&!menu.hidden){closeMenu();return null}
+ closeMenu();menuTrigger=trigger;trigger.setAttribute('aria-expanded','true');menu.setAttribute('aria-label',label);menu.classList.toggle('forge-platform-menu',platform);return menu;
+}
+function positionMenu(menu,trigger,focus=true){
+ menu.hidden=false;const r=trigger.getBoundingClientRect();
+ menu.style.left=Math.max(8,Math.min(innerWidth-menu.offsetWidth-8,r.right-menu.offsetWidth))+'px';
+ menu.style.top=Math.max(8,Math.min(innerHeight-menu.offsetHeight-8,r.bottom+4))+'px';
+ if(focus)ForgeCards.focusMenu(menu);
+}
+function repositionOpenMenu(){
+ const menu=$('menu');if(!menuTrigger||menu.hidden)return;
+ if(!menu.classList.contains('forge-platform-menu')){closeMenu();return;}
+ const r=menuTrigger.getBoundingClientRect();if(!menuTrigger.isConnected||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth){closeMenu();return;}
+ positionMenu(menu,menuTrigger,false);
+}
+function showInstallerMenu(a,trigger){
+ const menu=setupMenu(trigger,'Installer '+a.name,true);if(!menu)return;
+ menu.append(...ForgeCards.options(platformChoices(a),option=>{closeMenu();platformAction(a,option)}));
+ positionMenu(menu,trigger);
+}
 let menuTrigger=null;
 function menuAction(label,icon,fn){const b=button('', '',()=>{closeMenu();fn()});b.setAttribute('role','menuitem');const ic=create('span','menu-icon');drawIcon(ic,icon);b.append(ic,create('span','',label));return b}
-function showMenu(a,trigger){const menu=$('menu');if(menuTrigger===trigger&&!menu.hidden){closeMenu();return}closeMenu();menuTrigger=trigger;trigger.setAttribute('aria-expanded','true');menu.append(menuAction(rec(a)||a.url?'Ouvrir':a.projectUrl?'Voir le projet':'Informations','open',()=>openApp(a)));if(native){if(rec(a)&&a.url)menu.append(menuAction(a.pwa?'Ouvrir PWA':'Ouvrir web','open',()=>nativeWeb(a)));if(rec(a)){menu.append(menuAction('Historique / Restaurer','refresh',()=>nativeHistory(a)));menu.append(menuAction('Désinstaller','folder',()=>nativeUninstall(a)));}}if(canInstall(a))menu.append(menuAction(updateAvailable(a)?'Mettre à jour':native?'Installer Windows':'Installer','download',()=>installApp(a)));if(!native&&a.kind==='desktop'&&!a.manualInstall&&!rec(a)&&!a.packageVersion)menu.append(menuAction('Installer depuis un ZIP local','folder',()=>action(a,'install')));menu.append(menuAction(favorites.has(a.id)?'Retirer des favoris':'Ajouter aux favoris','star',()=>favorite(a)),menuAction('Vérifier les mises à jour','refresh',()=>load()),menuAction('Informations sur l’application','info',()=>showInfo(a)));if(safeURL(a.url))menu.append(menuAction('Site officiel','open',()=>native?nativeWeb(a):window.open(safeURL(a.url),'_blank','noopener,noreferrer')));menu.hidden=false;const r=trigger.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(innerWidth-menu.offsetWidth-8,r.right-menu.offsetWidth))+'px';menu.style.top=Math.max(8,Math.min(innerHeight-menu.offsetHeight-8,r.bottom+4))+'px';menu.firstElementChild?.focus()}
-function showInfo(a){closeMenu();$('infoHead').replaceChildren(applicationIcon(a));$('infoTitle').textContent=a.name;const body=$('infoBody');body.replaceChildren(create('p','',a.description),create('p','',versionLabel(a)),create('p','muted',a.versionOrigin||a.knownOrigin||'Version non vérifiée'),create('p','muted',appCategories(a).join(' · ')+' · '+stateLabel(a)));if(a.kind==='web')body.append(create('p','muted',a.pwa?'L’installation et la mise à jour de la PWA sont gérées par son navigateur.':'Application web : aucune installation Windows vérifiée.'));if(externalInstall(a))body.append(create('p','muted','Installation indépendante détectée dans Windows. Forge ne l’exécute, ne la met à jour et ne la désinstalle pas sans preuve signée. Utilise son propre gestionnaire Windows.'));if(a.kind==='desktop'&&a.manualInstall)body.append(create('p','muted','L’installation est manuelle ; Forge ne confirme pas son résultat.'));const actions=$('infoActions');actions.replaceChildren(openControl(a));if(canInstall(a))actions.append(button(updateAvailable(a)?'Mettre à jour':native?'Installer Windows':'Installer','secondary',()=>{$('info').close();installApp(a)}));if(!native&&a.kind==='desktop'&&!a.manualInstall&&!rec(a)&&!a.packageVersion)actions.append(button('Installer un ZIP local','secondary',()=>{$('info').close();action(a,'install')}));if(safeURL(a.projectUrl))actions.append(link('Voir le projet',safeURL(a.projectUrl),'secondary'));$('info').showModal()}
+function showMenu(a,trigger){const menu=setupMenu(trigger,'Options de '+a.name);if(!menu)return;
+ if(onlineAvailable(a))menu.append(menuAction('Site officiel','open',()=>openOfficialWeb(a)));
+ if(native&&rec(a)){if(rec(a).healthy)menu.append(menuAction('Ouvrir Windows','open',()=>nativeLaunch(a)));menu.append(menuAction('Historique / Restaurer','refresh',()=>nativeHistory(a)),menuAction('Désinstaller','folder',()=>nativeUninstall(a)));}
+ if(!native&&rec(a))menu.append(menuAction('Ouvrir (gestionnaire historique)','open',()=>action(a,'launch')));
+ if(a.kind==='web'&&a.pwa===true&&onlineAvailable(a)&&!native)menu.append(menuAction('Installer la PWA via le navigateur','download',()=>installApp(a)));
+ if(safeURL(a.projectUrl))menu.append(menuAction('Voir le projet','open',()=>native?nativeWeb(a):window.open(safeURL(a.projectUrl),'_blank','noopener,noreferrer')));
+ if(a.manualInstall&&safeURL(a.download))menu.append(menuAction('Lien historique (non vérifié)','folder',()=>native?nativeWeb(a):window.open(safeURL(a.download),'_blank','noopener,noreferrer')));
+ if(!native&&a.kind==='desktop'&&!a.manualInstall&&!rec(a))menu.append(menuAction('Avancé : gestionnaire historique','folder',()=>{$('managerStatus').textContent='Archives locales : utilise la commande ZIP local dans le gestionnaire historique. Aucun paquet non qualifié n’est proposé par Forge.';$('settings').showModal()}));
+ menu.append(menuAction(favorites.has(a.id)?'Retirer des favoris':'Ajouter aux favoris','star',()=>favorite(a)),menuAction('Vérifier les mises à jour','refresh',()=>load()),menuAction('Informations sur l’application','info',()=>showInfo(a)));positionMenu(menu,trigger);}
+function showInfo(a){closeMenu();$('infoHead').replaceChildren(applicationIcon(a));$('infoTitle').textContent=a.name;const body=$('infoBody');body.replaceChildren(create('p','',a.description),create('p','',versionLabel(a)),create('p','muted',a.versionOrigin||a.knownOrigin||'Version non vérifiée'),create('p','muted',appCategories(a).join(' · ')+' · '+stateLabel(a)));if(a.kind==='web')body.append(create('p','muted',a.pwa?'L’installation et la mise à jour de la PWA sont gérées par son navigateur.':'Application web : aucune installation Windows vérifiée.'));if(externalInstall(a))body.append(create('p','muted','Installation indépendante détectée dans Windows. Forge ne l’exécute, ne la met à jour et ne la désinstalle pas sans preuve signée. Utilise son propre gestionnaire Windows.'));if(a.kind==='desktop'&&a.manualInstall)body.append(create('p','muted','L’installation est manuelle ; Forge ne confirme pas son résultat.'));const actions=$('infoActions');actions.replaceChildren();if(onlineAvailable(a))actions.append(button('WEB','primary',()=>{ $('info').close();openOfficialWeb(a)}));if(safeURL(a.projectUrl))actions.append(button('Voir le projet','secondary',()=>native?nativeWeb(a):window.open(safeURL(a.projectUrl),'_blank','noopener,noreferrer')));if(a.manualInstall&&safeURL(a.download))actions.append(button('Lien historique (non vérifié)','secondary',()=>native?nativeWeb(a):window.open(safeURL(a.download),'_blank','noopener,noreferrer')));$('info').showModal()}
 function render(){
  closeMenu();const target=$('cards');target.replaceChildren();target.classList.toggle('list-view',view==='list');const q=$('search').value.trim().toLocaleLowerCase('fr');
  const apps=orderedApps(catalog.filter(a=>(filter==='all'||appSection(a)===filter)&&(statusFilter!=='installed'||rec(a)||externalInstall(a))&&(statusFilter!=='available'||available(a))&&(statusFilter!=='updates'||updateAvailable(a))&&[a.name,a.description,a.category,SECTIONS[appSection(a)],...appCategories(a),...(a.aliases||[])].join(' ').toLocaleLowerCase('fr').includes(q)),favorites,sort);
  $('appCount').textContent=apps.length+' application'+(apps.length===1?'':'s');
- for(const a of apps){const card=create('article','app');card.dataset.id=a.id;const top=create('div','app-top'),identity=create('div','card-identity'),name=create('div','name',a.name);name.title=a.name;const version=create('div','version-line',versionLabel(a));version.title=a.versionOrigin||a.knownOrigin||'Version non vérifiée';identity.append(name,version);const controls=create('div','card-controls'),star=button('','star',()=>favorite(a)),more=button('','more',()=>showMenu(a,more));drawIcon(star,'star');drawIcon(more,'more');star.title=(favorites.has(a.id)?'Retirer des favoris : ':'Ajouter aux favoris : ')+a.name;star.setAttribute('aria-label',star.title);star.setAttribute('aria-pressed',String(favorites.has(a.id)));more.title='Options de '+a.name;more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');controls.append(star,more);top.append(applicationIcon(a),identity,controls);const desc=create('p','description',a.description);desc.title=a.description;const bottom=create('div','card-bottom'),state=create('span','card-state'+(updateAvailable(a)?' update':rec(a)?' installed':''),stateLabel(a));state.title=state.textContent;const actions=create('div','card-actions');actions.append(openControl(a));if(native&&rec(a)&&safeURL(a.url))actions.append(button(a.pwa?'PWA':'Web','secondary',()=>nativeWeb(a)));if(canInstall(a)&&!a.manualInstall)actions.append(button(updateAvailable(a)?'Mettre à jour':native?'Installer Windows':'Installer','secondary',()=>installApp(a),busy&&(native||a.kind==='desktop')));bottom.append(state,actions);card.append(top,desc,bottom);card.addEventListener('contextmenu',e=>{e.preventDefault();showMenu(a,more)});target.append(card)}
+ for(const a of apps){const card=create('article','app');card.dataset.id=a.id;const top=create('div','app-top'),identity=create('div','card-identity'),name=create('div','name',a.name);name.title=a.name;const version=create('div','version-line',versionLabel(a));version.title=a.versionOrigin||a.knownOrigin||'Version non vérifiée';identity.append(name,version);const controls=create('div','card-controls'),star=button('','star',()=>favorite(a)),more=button('','more',()=>showMenu(a,more));drawIcon(star,'star');drawIcon(more,'more');star.title=(favorites.has(a.id)?'Retirer des favoris : ':'Ajouter aux favoris : ')+a.name;star.setAttribute('aria-label',star.title);star.setAttribute('aria-pressed',String(favorites.has(a.id)));more.title='Options de '+a.name;more.setAttribute('aria-label',more.title);more.setAttribute('aria-haspopup','menu');more.setAttribute('aria-expanded','false');controls.append(star,more);top.append(applicationIcon(a),identity,controls);const desc=create('p','description',a.description);desc.title=a.description;const bottom=create('div','card-bottom forge-card-bottom'),state=create('span','card-state'+(rec(a)&&!rec(a).healthy?' update':''),cardState(a));state.title=state.textContent;bottom.append(state,cardActions(a));card.append(top,desc,bottom);card.addEventListener('contextmenu',e=>{e.preventDefault();showMenu(a,more)});target.append(card)}
  if(!apps.length)target.append(create('p','empty',native&&!baseCatalog.length?'Catalogue local indisponible. Réessaie depuis les paramètres Windows.':statusFilter==='installed'&&!connected?'Gestionnaire Windows non connecté. L’état des PWA ne peut pas être détecté depuis Forge.':statusFilter==='updates'?'Aucune mise à jour Windows vérifiée.':'Aucune application correspondante.'));
 }
 async function localRequest(path,body,credential=token,pair=false){
@@ -156,17 +230,30 @@ $('search').oninput=render;$('statusFilter').onchange=e=>{statusFilter=e.target.
 function setView(value){view=value;write('dreamhub-view',view);for(const [id,v] of [['gridBtn','grid'],['listBtn','list']]){$(id).classList.toggle('active',view===v);$(id).setAttribute('aria-pressed',String(view===v))}render()}
 drawIcon($('gridBtn'),'grid');drawIcon($('listBtn'),'list');drawIcon($('settingsBtn'),'settings');$('gridBtn').onclick=()=>setView('grid');$('listBtn').onclick=()=>setView('list');setView(view==='list'?'list':'grid');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
-document.addEventListener('pointerdown',e=>{if(menuTrigger&&!$('menu').contains(e.target)&&!menuTrigger.contains(e.target))closeMenu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuTrigger){const trigger=menuTrigger;closeMenu();trigger.focus()}});window.addEventListener('resize',closeMenu);window.addEventListener('scroll',closeMenu,{passive:true});
+document.addEventListener('pointerdown',e=>{if(menuTrigger&&!$('menu').contains(e.target)&&!menuTrigger.contains(e.target))closeMenu()});document.addEventListener('keydown',e=>{if(menuTrigger&&$('menu').contains(document.activeElement))ForgeCards.navigateMenu(e,$('menu'),()=>{const trigger=menuTrigger;closeMenu();trigger.focus()});else if(e.key==='Escape'&&menuTrigger){const trigger=menuTrigger;closeMenu();trigger.focus()}});window.addEventListener('resize',repositionOpenMenu);window.addEventListener('scroll',repositionOpenMenu,{passive:true});
 $('settingsBtn').onclick=()=>{if(native){$('nativeStore').textContent=nativeState.store||'Dossier non défini';$('nativeChannel').value=nativeState.channel||'stable';$('nativeAuto').checked=!!nativeState.auto_update;if($('nativeHubAuto'))$('nativeHubAuto').checked=!!nativeState.hub_auto_update;nativeHubVersions();$('nativeSettings').showModal();return;} $('managerStatus').textContent=connected?'Gestionnaire Windows connecté.':'Gestionnaire Windows non connecté.';$('settings').showModal()};$('connectManager').onclick=async()=>{$('settings').close();await connectAgent(true);if(connected&&$('pair').open)$('pair').close()};$('checkVersions').onclick=()=>{$('settings').close();load()};$('aboutBtn').onclick=()=>{$('settings').close();$('about').showModal()};
 let deferredInstall=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installHub').hidden=false});window.addEventListener('appinstalled',()=>{deferredInstall=null;$('installHub').hidden=true});$('installHub').onclick=async()=>{if(deferredInstall){const prompt=deferredInstall;deferredInstall=null;$('installHub').hidden=true;await prompt.prompt()}};
 function applyMetadata(){
  const seen=new Set(baseCatalog.map(a=>a.id));
  catalog=[...baseCatalog,...discovered.filter(a=>{if(!a||seen.has(a.id))return false;seen.add(a.id);return true})].map(a=>{
    const d=remote[a.id]||{}, l=agentCatalog[a.id]||{};
-   const web=d.web, source=l.source||d.source, pkg=l.pack||d.pack;
+   const web=d.web, source=l.source||d.source, pkg=native?l.pack:browserPlatform(a,'windows')?.verified?browserPlatform(a,'windows'):null;
    const best=a.manualInstall?null:a.kind==='desktop'?(source||pkg):(web||(!a.knownOrigin?.startsWith('Version web vérifiée')?source:null));
-   return {...a,version:best?.version||a.version,channel:best?.channel??a.channel,versionOrigin:web&&best===web?'Version web déployée':best?'Version GitHub (pas forcément déployée)':(a.knownOrigin||'Dernière version connue · non vérifiée'),webVerified:!!web||d.available===true,packageVersion:connected?l.pack?.version:d.pack?.version};
+   return {...a,version:best?.version||a.version,channel:best?.channel??a.channel,versionOrigin:web&&best===web?'Version web déployée':pkg&&best===pkg?'Version Windows signée':best?'Version GitHub (pas forcément déployée)':(a.knownOrigin||'Dernière version connue · non vérifiée'),webVerified:!!web||d.available===true,packageVersion:native?l.pack?.version:(pkg?.available===true?pkg.version:undefined)};
  });
+}
+async function refreshBrowserPlatforms(bundledRows){
+ if(native)return;
+ if(browserPlatformFlight)return browserPlatformFlight;
+ browserPlatformFlight=(async()=>{
+   try{
+    if(!browserPlatformReader){const mod=await import('./forge-platforms.js?v=093');browserPlatformReader=mod.createForgePlatformReader(bundledRows);}
+    const accept=view=>{if(!view||!catalogRowsOK(view.rows)||!view.platforms)throw Error('Catalogue signé invalide');browserPlatformView=view;baseCatalog=view.rows;applyMetadata();render();};
+    accept(await browserPlatformReader.snapshot());
+    accept(await browserPlatformReader.refresh());
+   }catch(e){if(!browserPlatformView){browserPlatformView=null;applyMetadata();render();}}
+ })().finally(()=>{browserPlatformFlight=null});
+ return browserPlatformFlight;
 }
 let nativeRefreshPromise=null;
 function load(){if(!native)return loadImpl();if(!nativeRefreshPromise)nativeRefreshPromise=loadImpl().finally(()=>{nativeRefreshPromise=null});return nativeRefreshPromise;}
@@ -187,7 +274,7 @@ async function loadImpl(){
      await nativeCall('native_refresh');return;
    }
    const r=await fetch('catalog.json',{cache:'no-store'});if(!r.ok)throw Error();
-   const list=await r.json();if(!catalogRowsOK(list))throw Error();baseCatalog=list;
+   const list=await r.json();if(!catalogRowsOK(list))throw Error();if(!browserPlatformView)baseCatalog=list;void refreshBrowserPlatforms(list);
    applyMetadata();render();
    try{const response=await fetch('/api/catalog',{cache:'no-store',signal:AbortSignal.timeout(16000)});if(!response.ok)throw Error();const d=await response.json();remote=Object.fromEntries(d.apps.map(a=>[a.id,a]));discovered=Array.isArray(d.discovered)?d.discovered.filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string'&&typeof a.description==='string'&&typeof a.initials==='string').map(a=>({...a,section:'utilitaires'})):[];$('notice').textContent='';}
    catch{$('notice').textContent='Vérification en ligne indisponible · dernières informations conservées.';}

@@ -54,7 +54,7 @@ test('catégories et lanceur compact',()=>{
  assert.equal(appSection({section:'unknown'}),'utilitaires');assert.equal(appSection({section:'all'}),'utilitaires');
  const fav=new Set(['b']);const sample=[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}];
  assert.deepEqual(orderedApps(sample,fav,'az').map(a=>a.id),['b','a','c']);assert.deepEqual(orderedApps(sample,fav,'za').map(a=>a.id),['b','c','a']);assert.deepEqual(orderedApps(sample,new Set(),'az').map(a=>a.id),['a','b','c']);
- assert.match(src,/if\(native\)\{.*nativeUninstall\(a\)/);assert.doesNotMatch(html,/appUninstall/);
+ assert.match(src,/if\(native&&rec\(a\)\)\{.*nativeUninstall\(a\)/);assert.doesNotMatch(html,/appUninstall/);
  assert.ok(src.includes("top.append(applicationIcon(a),identity,controls)"));
  assert.ok(src.includes("more.setAttribute('aria-expanded'"));
  const r={name:'DreamFuture',owner:{login:'Vincentdesloover'}};
@@ -73,7 +73,7 @@ test('icônes PWA versionnées et identité stable',()=>{
 
 test('trois nouvelles icônes et retrait de DreamEngine',()=>{for(const n of ['DreamDrive','DreamMedia','DreamToon']) assert.ok(fs.existsSync('public/icons/'+n+'.svg'));assert.equal(discoveryCard({name:'DreamEngine',owner:{login:'Vincentdesloover'}},{publish:true,kind:'web',url:'https://dreamengine.animyou.workers.dev/'}),null);});
 
-test('Forge V0.92 : connexion historique sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('<title>Forge V0.92</title>'));assert.ok(html.includes('name="version" content="0.92"'));assert.ok(html.includes('PWA V0.92'));assert.ok(html.includes('Windows : ancien DreamHub V0.90.2 (version signée stable)'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
+test('Forge V0.93 : connexion historique sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('<title>Forge V0.93</title>'));assert.ok(html.includes('name="version" content="0.93"'));assert.ok(html.includes('PWA V0.93'));assert.ok(html.includes('Windows : ancien DreamHub V0.90.2 (version signée stable)'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
 
 test('navigation horizontale et filtres V0.89',()=>{
  const html=fs.readFileSync('public/index.html','utf8'),css=fs.readFileSync('public/style.css','utf8');
@@ -85,10 +85,15 @@ test('navigation horizontale et filtres V0.89',()=>{
 });
 test('fonctions de versions et état PWA vérifiable',()=>{
  const src=fs.readFileSync('public/app.js','utf8');const core=src.slice(0,src.indexOf('async function localRequest'));
- const f=new Function('document','localStorage','window',core+';return {newer,onlineAvailable,available,canInstall,updateAvailable,setLocal:(x)=>{connected=true;local=x}}')({getElementById:()=>null},{getItem:()=>null,setItem(){}},{});
- const web={id:'w',kind:'web',url:'https://w.animyou.workers.dev/',published:true,pwa:true};assert.equal(f.canInstall(web),true);assert.equal(f.updateAvailable(web),false);
- assert.equal(f.canInstall({...web,pwa:false}),false);assert.equal(f.available({id:'m',kind:'project'}),false);assert.equal(f.available({id:'w',kind:'web',url:web.url}),false);
- f.setLocal({a:{version:'1.0'}});assert.equal(f.updateAvailable({id:'a',kind:'desktop',packageVersion:'1.1'}),true);assert.equal(f.updateAvailable({id:'a',kind:'desktop',packageVersion:'0.9'}),false);assert.equal(f.updateAvailable({id:'a',kind:'desktop',version:'9.0'}),false);
+ const f=new Function('document','localStorage','window',core+';return {newer,onlineAvailable,available,platformChoices,updateAvailable,setLocal:(x)=>{connected=true;local=x},setPlatforms:(x)=>{browserPlatformView={platforms:x}}}')({getElementById:()=>null},{getItem:()=>null,setItem(){}},{});
+ const web={id:'w',kind:'web',url:'https://w.animyou.workers.dev/',published:true,pwa:true};assert.equal(f.onlineAvailable(web),true);assert.equal(f.updateAvailable(web),false);
+ assert.equal(f.onlineAvailable({...web,pwa:false}),true);assert.equal(f.available({id:'m',kind:'project'}),false);assert.equal(f.available({id:'w',kind:'web',url:web.url}),false);
+ const desktop={id:'a',kind:'desktop',packageVersion:'1.1'};
+ assert.deepEqual(f.platformChoices(desktop).map(x=>[x.platform,x.enabled]),[['Windows',false],['macOS',false],['Linux',false]]);
+ f.setLocal({a:{version:'1.0'}});assert.equal(f.updateAvailable(desktop),false);assert.equal(f.platformChoices(desktop)[0].enabled,false);
+ f.setPlatforms({a:{windows:{available:true,verified:false,version:'1.1'}}});assert.equal(f.platformChoices(desktop)[0].enabled,false);
+ f.setPlatforms({a:{windows:{available:true,verified:true,version:'1.1',displayVersion:'V1.1'}}});assert.equal(f.platformChoices(desktop)[0].enabled,true);assert.equal(f.platformChoices(desktop)[0].kind,'guide');assert.equal(f.platformChoices(desktop)[0].version,'V1.1');
+ assert.equal(f.newer('1.1','1.0'),true);assert.equal(f.newer('0.9','1.0'),false);assert.equal(f.updateAvailable({id:'a',kind:'desktop',version:'9.0'}),false);
 });
 test('nouveaux outils et séparation des versions privées',()=>{
  const evo=catalog.find(a=>a.id==='evolution'),pvp=catalog.find(a=>a.id==='pvp'),movie=catalog.find(a=>a.id==='dreammovie');
