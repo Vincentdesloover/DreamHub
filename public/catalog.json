@@ -1,27 +1,32 @@
 [
   {
     "id": "dreamrythmo",
-    "name": "DreamRythmo",
+    "name": "Rythmo",
     "initials": "DR",
     "color": "#a28aff",
     "category": "Audio & doublage",
     "description": "Bande rythmo, enregistrement et synchronisation des voix.",
-    "version": "1.6.24",
+    "version": "1.6.26",
     "url": "https://dreamrythmo.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/dream-rythmo-web",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-29",
+    "knownAt": "2027-01-01",
     "sourcePath": "package.json",
     "sourceFormat": "json",
     "kind": "web",
     "categories": [
       "Audio"
     ],
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires",
+    "aliases": [
+      "DreamRythmo",
+      "Dream Rythmo"
+    ]
   },
   {
     "id": "dreamstopmotion",
@@ -44,7 +49,8 @@
       "Animation",
       "Vidéo"
     ],
-    "knownOrigin": "Version des sources GitHub · package Windows à vérifier"
+    "knownOrigin": "Version des sources GitHub · package Windows à vérifier",
+    "section": "production"
   },
   {
     "id": "dreamtoon",
@@ -53,25 +59,26 @@
     "color": "#ffb46b",
     "category": "Animation",
     "description": "Dessin vectoriel, animation 2D et 2.5D, rigging et compositing.",
-    "version": "0.199",
+    "version": "0.199.5",
     "url": "https://dreamtoon.animyou.workers.dev/",
     "download": "",
     "githubRepo": "Vincentdesloover/DreamToon",
     "assetName": "",
     "releasedAt": "",
-    "knownAt": "2026-12-29",
+    "knownAt": "2027-01-01",
     "kind": "web",
     "categories": [
       "Animation",
       "Image"
     ],
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "versionPath": "release.json",
     "published": true,
     "pwa": true,
     "aliases": [
       "DreamToon"
-    ]
+    ],
+    "section": "production"
   },
   {
     "id": "medialoot",
@@ -96,7 +103,8 @@
     ],
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "dreamgame",
@@ -121,31 +129,37 @@
     ],
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "shotmaker",
-    "name": "DreamDirector",
+    "name": "ShotDirector",
     "initials": "DD",
     "color": "#e58ab9",
     "category": "Préproduction",
     "description": "Cadrage, décors 2D/3D et storyboards.",
-    "version": "1.80",
+    "version": "1.81",
     "kind": "web",
     "url": "https://dreamdirector.animyou.workers.dev/",
     "githubRepo": "Vincentdesloover/DreamDirector",
     "sourcePath": "index.html",
     "sourceFormat": "title",
-    "knownAt": "2026-12-29",
+    "knownAt": "2027-01-01",
     "assetName": "",
     "download": "",
     "categories": [
       "Vidéo",
       "Animation"
     ],
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires",
+    "aliases": [
+      "DreamDirector",
+      "ShotMaker"
+    ]
   },
   {
     "id": "dreamaudio",
@@ -171,7 +185,8 @@
     ],
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "dreamkey",
@@ -197,7 +212,8 @@
     ],
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "dreamseo",
@@ -222,7 +238,8 @@
     ],
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "published": true,
-    "pwa": false
+    "pwa": false,
+    "section": "web"
   },
   {
     "id": "dreamtexte",
@@ -247,7 +264,8 @@
     ],
     "knownOrigin": "Version web vérifiée le 24/12/2026",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "dreamdrive",
@@ -271,7 +289,8 @@
     "categories": [
       "Utilitaires"
     ],
-    "knownOrigin": "Version des sources GitHub · prototype Android"
+    "knownOrigin": "Version des sources GitHub · prototype Android",
+    "section": "prototype"
   },
   {
     "id": "dreamphoto",
@@ -293,7 +312,8 @@
     "assetName": "",
     "download": "",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "utilitaires"
   },
   {
     "id": "evolution",
@@ -313,7 +333,8 @@
     "assetName": "",
     "download": "",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "prototype"
   },
   {
     "id": "pvp",
@@ -336,7 +357,8 @@
     "manualInstall": true,
     "aliases": [
       "Professional Video Player"
-    ]
+    ],
+    "section": "utilitaires"
   },
   {
     "id": "dreammovie",
@@ -355,7 +377,8 @@
     "knownOrigin": "Prototype local · pas encore publié",
     "development": true,
     "assetName": "",
-    "download": ""
+    "download": "",
+    "section": "prototype"
   },
   {
     "id": "motioneffect",
@@ -368,21 +391,22 @@
       "Animation"
     ],
     "description": "Motion design, compositing et effets visuels.",
-    "version": "0.007.4",
+    "version": "0.010.4",
     "url": "https://motioneffect.animyou.workers.dev/",
     "kind": "web",
     "githubRepo": "Vincentdesloover/MotionEffect",
     "assetName": "",
     "download": "",
-    "knownAt": "2026-12-29",
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownAt": "2027-01-01",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "versionPath": "release.json",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "production"
   },
   {
     "id": "project",
-    "name": "Project",
+    "name": "Anvil",
     "initials": "PR",
     "color": "#75A6EA",
     "category": "Utilitaires",
@@ -391,17 +415,21 @@
       "Documents"
     ],
     "description": "Organisation des productions, fichiers et versions Animyou.",
-    "version": "0.010",
+    "version": "0.011.12",
     "url": "https://project.animyou.workers.dev/",
     "kind": "web",
     "githubRepo": "Vincentdesloover/Project",
     "assetName": "",
     "download": "",
-    "knownAt": "2026-12-29",
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownAt": "2027-01-01",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "versionPath": "release.json",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "production",
+    "aliases": [
+      "Project"
+    ]
   },
   {
     "id": "photolab",
@@ -413,20 +441,21 @@
       "Image"
     ],
     "description": "Retouche bitmap, calques, masques et création graphique.",
-    "version": "0.002",
+    "version": "0.004",
     "url": "https://bitmap.animyou.workers.dev/",
     "kind": "web",
     "githubRepo": "Vincentdesloover/Bitmap",
     "assetName": "",
     "download": "",
-    "knownAt": "2026-12-29",
-    "knownOrigin": "Version web vérifiée le 29/12/2026",
+    "knownAt": "2027-01-01",
+    "knownOrigin": "Version web vérifiée le 01/01/2027",
     "versionPath": "release.json",
     "published": true,
     "pwa": true,
     "aliases": [
       "PhotoLab"
-    ]
+    ],
+    "section": "production"
   },
   {
     "id": "vectorlab",
@@ -452,7 +481,8 @@
     "pwa": true,
     "aliases": [
       "VectorLab"
-    ]
+    ],
+    "section": "production"
   },
   {
     "id": "dreammail",
@@ -475,6 +505,85 @@
     "knownOrigin": "Version web vérifiée le 29/12/2026",
     "versionPath": "api/health",
     "published": true,
-    "pwa": true
+    "pwa": true,
+    "section": "prototype"
+  },
+  {
+    "id": "dreamweb",
+    "name": "DreamWeb",
+    "initials": "DW",
+    "color": "#75a6ea",
+    "category": "Web & SEO",
+    "description": "Création, édition et gestion de sites web.",
+    "version": "0.112",
+    "url": "https://dreamweb.animyou.workers.dev/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Web & SEO"
+    ],
+    "knownOrigin": "Publication vérifiée le 31/12/2026 · accès administrateur authentifié",
+    "published": true,
+    "pwa": false,
+    "section": "web"
+  },
+  {
+    "id": "dwcdb",
+    "name": "DWCDB",
+    "initials": "DW",
+    "color": "#75a6ea",
+    "category": "Utilitaires",
+    "description": "Gestion des ateliers et réservations DreamWorkshops.",
+    "version": "",
+    "url": "https://app.dreamworkshops.lu/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Utilitaires"
+    ],
+    "knownOrigin": "Adresse web officielle vérifiée · version non renseignée",
+    "published": true,
+    "pwa": true,
+    "section": "gestion"
+  },
+  {
+    "id": "animyougestion",
+    "name": "Animyou",
+    "initials": "AG",
+    "color": "#75a6ea",
+    "category": "Utilitaires",
+    "description": "Gestion administrative Animyou.",
+    "version": "",
+    "url": "https://animyou-gestion.animyou.workers.dev/",
+    "download": "",
+    "githubRepo": "",
+    "assetName": "",
+    "releasedAt": "",
+    "knownAt": "2026-12-31",
+    "sourcePath": "",
+    "sourceFormat": "",
+    "kind": "web",
+    "categories": [
+      "Utilitaires"
+    ],
+    "knownOrigin": "Adresse web officielle vérifiée · version non renseignée",
+    "published": true,
+    "pwa": false,
+    "section": "gestion",
+    "aliases": [
+      "Animyou Gestion"
+    ]
   }
 ]

@@ -1,4 +1,5 @@
 //! Verified, per-user distribution. No network trust, shell execution or UI in this crate.
+pub mod catalog_auth;
 use ed25519_dalek::{Signature, VerifyingKey};
 use semver::Version;
 use serde::{Deserialize, Serialize};

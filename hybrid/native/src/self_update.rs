@@ -110,8 +110,44 @@ fn wait_health(mut child:Child,job:&Path,mode:&str,version:&str)->Result<(),Stri
     if result.is_err(){let _=child.kill();let _=child.wait();}result
 }
 fn relaunch(exe:&Path,job:&Path,mode:&str,version:&str)->Result<(),String>{let id=job.file_name().and_then(|x|x.to_str()).ok_or("Job invalide")?;let child=Command::new(exe).env(JOB_ENV,id).env(MODE_ENV,mode).current_dir(exe.parent().ok_or("Parent absent")?).spawn().map_err(e)?;wait_health(child,job,mode,version)}
-fn persist_result(r:&LastResult)->Result<(),String>{json_write(&local_base()?.join("last-result.json"),r)}
+// Preserve the legacy last-result schema for older workers and rollback.
+// The separate bounded display-only history can never authorize an installer.
+#[derive(Clone,Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HistoryEntry {at:Option<u64>,result:LastResult}
+fn read_history(base:&Path)->Vec<HistoryEntry>{
+    read_small(&base.join("history.json"),256*1024).ok()
+        .and_then(|b|serde_json::from_slice::<Vec<HistoryEntry>>(&b).ok())
+        .filter(|v|v.len()<=20).unwrap_or_default()
+}
+fn persist_result(r:&LastResult)->Result<(),String>{
+    let base=local_base()?;
+    // The existing durable result remains the authoritative outcome/ACK.
+    let previous=last_result();
+    json_write(&base.join("last-result.json"),r)?;
+    let mut rows=read_history(&base);
+    if let Some(old)=previous.filter(|x|x.status!="rollback_pending"){
+        if !rows.iter().any(|x|same_result(&x.result,&old)){rows.push(HistoryEntry{at:None,result:old});}
+    }
+    if r.status!="rollback_pending"{rows.push(HistoryEntry{at:now().ok(),result:r.clone()});}
+    if rows.len()>20 {rows.drain(..rows.len()-20);}
+    // Non-authoritative log failure must never turn a valid install into a failure.
+    let _=json_write(&base.join("history.json"),&rows);
+    Ok(())
+}
+fn same_result(a:&LastResult,b:&LastResult)->bool{
+    a.status==b.status && a.target==b.target && a.running==b.running && a.package_sha256==b.package_sha256 && a.failure_stage==b.failure_stage
+}
 pub fn last_result()->Option<LastResult>{let base=local_base().ok()?;serde_json::from_slice(&read_small(&base.join("last-result.json"),8192).ok()?).ok()}
+pub fn history()->Vec<serde_json::Value>{
+    let mut rows=local_base().ok().map(|base|read_history(&base)).unwrap_or_default();
+    if let Some(last)=last_result(){
+        if !rows.last().is_some_and(|x|same_result(&x.result,&last)){
+            rows.push(HistoryEntry{at:None,result:last});
+        }
+    }
+    rows.into_iter().rev().take(20).filter_map(|x|serde_json::to_value(x).ok()).collect()
+}
 /// Internal startup ACK. No filesystem destination is accepted from frontend.
 pub fn mark_ready()->Result<(),String>{
     let Ok(id)=std::env::var(JOB_ENV)else{return Ok(())};let mode=std::env::var(MODE_ENV).map_err(e)?;require(matches!(mode.as_str(),"target"|"recovery"),"Démarrage de mise à jour invalide")?;
@@ -143,7 +179,7 @@ pub fn worker_main()->Result<(),String>{
     let update=install.and_then(|exe|relaunch(&exe,&job,"target",&plan.target));
     let failure_stage=if target_installed_exact {"startup_health"} else {"installer_or_integrity"};
     match update{
-        Ok(())=>persist_result(&LastResult{status:"installed".into(),target:plan.target.clone(),running:plan.target,package_sha256:t.target.sha256.clone(),message:"DreamHub mis à jour et redémarré".into(),target_installed_exact:true,failure_stage:None}),
+        Ok(())=>persist_result(&LastResult{status:"installed".into(),target:plan.target.clone(),running:plan.target,package_sha256:t.target.sha256.clone(),message:"Forge mis à jour et redémarré".into(),target_installed_exact:true,failure_stage:None}),
         Err(_)=>{
             // If Windows has left the previous exact version intact, do not
             // reinstall it redundantly. Otherwise use only the signed and
@@ -166,6 +202,6 @@ pub fn notify_failure(err:&str){
     let active=std::env::current_exe().ok().and_then(|p|p.parent().map(|p|p.join("worker-ready").exists())).unwrap_or(false);
     if !active{return;}
     use windows::{core::PCWSTR,Win32::UI::WindowsAndMessaging::{MessageBoxW,MB_ICONERROR,MB_OK}};
-    let msg:Vec<u16>=format!("DreamHub — Mise à jour interrompue.\n{err}\nUtilise l’installateur officiel si le programme ne se relance pas.").encode_utf16().chain(Some(0)).collect();let title:Vec<u16>="DreamHub".encode_utf16().chain(Some(0)).collect();
+    let msg:Vec<u16>=format!("Forge — Mise à jour interrompue.\n{err}\nUtilise l’installateur officiel si le programme ne se relance pas.").encode_utf16().chain(Some(0)).collect();let title:Vec<u16>="Forge".encode_utf16().chain(Some(0)).collect();
     unsafe{let _=MessageBoxW(None,PCWSTR(msg.as_ptr()),PCWSTR(title.as_ptr()),MB_OK|MB_ICONERROR);}
 }

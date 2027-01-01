@@ -1,42 +1,50 @@
 #!/usr/bin/env python3
-"""Copy shared PWA assets, then generate native-only embedded catalogue and version.
-The restrictive WebView CSP remains unchanged. Never modify public source assets."""
+"""Materialize immutable native frontend directly from tracked, reviewed source.
+No git patch, no worktree text normalization, no changes to public PWA."""
 from pathlib import Path
 import shutil,hashlib,json,re
 root=Path(__file__).resolve().parents[1]
-src=root/'web-common' if (root/'web-common').is_dir() else root.parent/'public'
+src=root.parent/'public'
+native=root/'native'/'frontend-source'
 dst=root/'native'/'frontend';dst.mkdir(parents=True,exist_ok=True)
-for p in src.rglob('*'):
- if p.is_file() and p.suffix!='.zip':
-  rel=p.relative_to(src);out=dst/rel;out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,out)
-  assert hashlib.sha256(out.read_bytes()).digest()==hashlib.sha256(p.read_bytes()).digest()
-base=json.loads((src/'catalog.json').read_text(encoding='utf-8'))
-extra=json.loads((root/'native'/'catalog-additions.json').read_text(encoding='utf-8'))
-assert isinstance(base,list) and base and isinstance(extra,list)
-assert [row['id'] for row in extra]==['dreamweb','dwcdb','animyougestion']
-catalog=base+extra
-assert len({row['id'] for row in catalog})==len(catalog)
-assert all(isinstance(row.get('name'),str) and row['name'] and isinstance(row.get('description'),str) and isinstance(row.get('initials'),str) for row in catalog)
-# Both the same exact Rust include_str! catalogue and bootstrap script come from
-# one object at build time. The bootstrap is local, immutable inside the PE.
-(dst/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-(dst/'native-catalog.js').write_text('window.__ANIMYOU_NATIVE_CATALOG__ = '+json.dumps(catalog,ensure_ascii=True,separators=(',',':'))+';\n',encoding='utf-8')
-config=json.loads((root/'native'/'tauri.conf.json').read_text(encoding='utf-8'))
-version=config['version'];assert re.fullmatch(r'\d+\.\d+\.\d+',version)
-html=(dst/'index.html').read_text(encoding='utf-8')
-for pattern,replacement in [
- (r'<meta name="version" content="[^"]+">',f'<meta name="version" content="{version}">'),
- (r'<title>DreamHub V[^<]+</title>',f'<title>DreamHub V{version}</title>'),
- (r'<p>V[\d.]+ · Animyou</p>',f'<p>V{version} · Animyou</p>'),
- (r'<script defer src="app\.js\?v=\d+"></script>',f'<script defer src="native-catalog.js?v={version}"></script><script defer src="app.js?v={version}"></script>'),
-]:
- html,n=re.subn(pattern,replacement,html);assert n==1,pattern
-# Native-only update affordance: PWA public markup is unchanged.
-html,n=re.subn(r'(<button id="settingsBtn"[^>]*></button>)',r'<button id="hubUpdateTop" class="primary hub-update-top" hidden>Mettre à jour</button>\1',html);assert n==1
-html,n=re.subn(r'(</header>)',r'\1<div id="hubUpdateBar" class="hub-update-bar"><span id="hubUpdateStatus" role="status" aria-live="polite" hidden></span><progress id="hubUpdateProgress" aria-label="Progression de la mise à jour DreamHub" hidden></progress></div>',html);assert n==1
-html,n=re.subn(r'(<section id="hubVersions" hidden><h3>DreamHub Windows</h3>)',r'\1<label class="hub-update-optin"><input id="nativeHubAuto" type="checkbox"> Mettre à jour DreamHub automatiquement au démarrage</label>',html);assert n==1
-(dst/'index.html').write_text(html,encoding='utf-8')
-css=(dst/'style.css').read_text(encoding='utf-8')
-css+='\n/* Native-only DreamHub signed update controls. */\n.hub-update-top{background:#315CA8;border:1px solid #4874C1;color:#fff;white-space:nowrap;min-height:28px;padding:4px 10px}.hub-update-top:hover:not(:disabled){background:#3E6DB8}.hub-update-top[hidden],.hub-update-bar [hidden]{display:none!important}.hub-update-bar{display:flex;align-items:center;gap:8px;padding:0 12px;color:#A5ADB8;background:#25272B;font-size:12px}.hub-update-bar:has(#hubUpdateStatus:not([hidden])){min-height:22px}.hub-update-bar progress{width:min(30vw,300px);height:10px;accent-color:#75A6EA}.hub-update-optin{display:flex;align-items:center;gap:6px;margin:6px 0 10px}\n'
-(dst/'style.css').write_text(css,encoding='utf-8')
-print(f'Native assets synchronized; embedded catalogue {len(base)} original + {len(extra)} verified web links, version {version}.')
+def write(path,raw):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(raw)
+    assert path.read_bytes()==raw
+# Native assets are canonical UTF-8/LF, independently of CRLF checkout.
+# Only known text extensions are normalized; all binary images remain exact.
+text_extensions={'.js','.css','.html','.json','.webmanifest','.svg','.txt'}
+def text_bytes(raw):
+    text=raw.decode('utf-8').replace('\r\n','\n')
+    assert '\r' not in text
+    return text.encode('utf-8')
+# Native uses its independent Rust trust authority. Never embed the PWA
+# verifier (including its production public key) or its parser in a native PE.
+pwa_only={'forge-platforms.js','strict-json.js'}
+for name in pwa_only:
+    assert not (dst/name).exists(),f'Stale PWA-only generated file: {name}; use a fresh native output'
+for p in sorted(src.rglob('*')):
+    if p.is_file() and p.suffix!='.zip' and p.relative_to(src).as_posix() not in pwa_only:
+        raw=p.read_bytes()
+        write(dst/p.relative_to(src),text_bytes(raw) if p.suffix in text_extensions else raw)
+catalog=json.loads((src/'catalog.json').read_bytes())
+assert isinstance(catalog,list) and len(catalog)==23
+assert len({r['id'] for r in catalog})==23
+assert all(r.get('section') in ('production','web','gestion','utilitaires','prototype') for r in catalog)
+assert all(isinstance(r.get(k),str) and r[k] for r in catalog for k in ('id','name','description','initials'))
+write(dst/'catalog.json',(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n').encode())
+write(dst/'native-catalog.js',('window.__ANIMYOU_NATIVE_CATALOG__ = '+json.dumps(catalog,ensure_ascii=True,separators=(',',':'))+';\n').encode())
+version=json.loads((root/'native'/'tauri.conf.json').read_bytes())['version']
+assert re.fullmatch(r'\d+\.\d+\.\d+',version)
+for name in ('app.js','style.css','index.html'):
+    raw=(native/name).read_bytes()
+    # Canonical LF output even when a Windows checkout uses CRLF. Binary assets are never normalized.
+    text=raw.decode('utf-8').replace('\r\n','\n')
+    assert '\r' not in text
+    if name=='index.html':
+        assert text.count('<meta name="version" content="0.92.0">')==1
+        text=text.replace('0.92.0',version)
+        assert f'<title>Forge V{version}</title>' in text
+        assert f'native-catalog.js?v={version}' in text
+    write(dst/name,text.encode())
+print(f'Forge native materialized; {len(catalog)} exact PWA catalogue rows, version {version}.')

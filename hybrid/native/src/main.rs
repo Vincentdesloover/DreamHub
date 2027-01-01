@@ -6,6 +6,9 @@ mod self_update;
 use animyou_distribution_core::{
     Store, VerifiedIndex, VerifiedHubIntegrity, assemble_package, is_hub_installer, verify_index, verify_hub_integrity, hub_transition,
 };
+use animyou_distribution_core::catalog_auth::{
+    CatalogCache, CATALOG_PATH, CATALOG_SIGNATURE_PATH, MAX_CATALOG_BYTES,
+};
 const HUB_VERSION: &str = env!("CARGO_PKG_VERSION");
 use serde::{Deserialize, Serialize};
 use std::{
@@ -28,13 +31,54 @@ fn catalog_rows() -> Result<Vec<serde_json::Value>, String> {
     }
     Ok(rows)
 }
-// Static bundled metadata only: no arbitrary filesystem or network access.
+// Independent, authenticated presentation metadata. Never installation authority.
+fn bundled_catalog_snapshot(message: &str) -> Result<serde_json::Value, String> {
+    Ok(serde_json::json!({"rows": catalog_rows()?, "status": {
+        "source": "bundled", "sequence": 0, "issued_at": null, "expires_at": null,
+        "stale": true, "message": message
+    }}))
+}
+fn catalog_snapshot(state: &AppState) -> Result<serde_json::Value, String> {
+    if let Some(cache) = &state.catalog_cache {
+        let cache=cache.try_lock().map_err(|_| "Actualisation catalogue en cours")?;
+        serde_json::to_value(cache.snapshot(now()?)).map_err(e)
+    } else {
+        bundled_catalog_snapshot("Catalogue embarqué ; cache authentifié indisponible")
+    }
+}
 #[tauri::command]
-fn native_catalog(window: tauri::WebviewWindow) -> Result<Vec<serde_json::Value>, String> {
+fn native_catalog(window: tauri::WebviewWindow,state: State<'_,AppState>) -> Result<Vec<serde_json::Value>, String> {
     if window.label() != "main" {
         return Err("Catalogue local réservé à la fenêtre principale".into());
     }
-    catalog_rows()
+    serde_json::from_value(catalog_snapshot(&state)?["rows"].clone()).map_err(e)
+}
+#[tauri::command]
+fn native_catalog_snapshot(window:tauri::WebviewWindow,state:State<'_,AppState>)->Result<serde_json::Value,String>{
+    if window.label()!="main" {return Err("Catalogue réservé à la fenêtre principale".into());}
+    catalog_snapshot(&state)
+}
+#[tauri::command]
+async fn native_catalog_refresh(window:tauri::WebviewWindow,state:State<'_,AppState>)->Result<serde_json::Value,String>{
+    if window.label()!="main"{return Err("Actualisation réservée à la fenêtre principale".into());}
+    let Some(cache)=state.catalog_cache.clone() else{
+        return bundled_catalog_snapshot("Catalogue embarqué ; cache authentifié indisponible");
+    };
+    let request=state.catalog_request.clone();
+    tauri::async_runtime::spawn_blocking(move||{
+        // Metadata and package feeds have separate locks and never share sequence authority.
+        let _fetch=request.try_lock().map_err(|_|"Actualisation catalogue déjà en cours")?;
+        let fetched=remote_get(CATALOG_PATH,MAX_CATALOG_BYTES as u64)
+            .and_then(|raw|remote_get(CATALOG_SIGNATURE_PATH,64).map(|sig|(raw,sig)));
+        let mut cache=cache.lock().map_err(e)?;
+        let at=now()?;
+        match fetched{
+            Ok((raw,sig))=>{let _=cache.accept(&raw,&sig,at);}
+            Err(_)=>cache.mark_unavailable(),
+        }
+        // Failed validation retains the last verified snapshot and reports its true status.
+        serde_json::to_value(cache.snapshot(at)).map_err(e)
+    }).await.map_err(e)?
 }
 const PUBLIC_KEY: Option<&str> = option_env!("ANIMYOU_RELEASE_PUBLIC_KEY_HEX");
 fn e(x: impl std::fmt::Display) -> String {
@@ -84,6 +128,7 @@ struct Runtime {
     hub_integrity: Option<VerifiedHubIntegrity>,
     hub_auto_update: bool,
     hub_update_message: String,
+    hub_check_at: Option<u64>,
     message: String,
     children: BTreeMap<String, std::process::Child>,
     busy: bool,
@@ -91,6 +136,8 @@ struct Runtime {
 struct AppState {
     inner: Arc<Mutex<Runtime>>,
     config: PathBuf,
+    catalog_cache: Option<Arc<Mutex<CatalogCache>>>,
+    catalog_request: Arc<Mutex<()>>,
 }
 #[derive(Clone, Serialize)]
 struct InstalledSummary {
@@ -117,6 +164,9 @@ struct Status {
     hub_updates: Vec<AvailableSummary>,
     hub_auto_update: bool,
     hub_update_message: String,
+    hub_check_at: Option<u64>,
+    hub_latest_version: Option<String>,
+    hub_update_history: Vec<serde_json::Value>,
     hub_failed_version: Option<String>,
     hub_relaunch_pending: bool,
     store: Option<String>,
@@ -216,8 +266,31 @@ fn status_of(r: &Runtime) -> Status {
     let last=self_update::last_result();
     #[cfg(not(windows))]
     let last:Option<HubLastResult>=None;
+    // Availability comes exclusively from the fresh signed index and its
+    // companion signed installer proof. An empty transition list alone
+    // does not mean up-to-date (missing recovery, wrong channel, offline).
+    let hub_latest_version = r.index.as_ref()
+        .filter(|idx| now().is_ok_and(|at| idx.fresh_at(at)))
+        .and_then(|idx| r.hub_integrity.as_ref().and_then(|proof|
+            idx.packages().iter()
+                .filter(|p| p.channel == c && is_hub_installer(p) && proof.entry(p).is_ok())
+                .max_by_key(|p| semver::Version::parse(&p.version).ok())
+                .map(|p| p.version.clone())));
+    let current_recovery = r.index.as_ref()
+        .filter(|idx| now().is_ok_and(|at| idx.fresh_at(at)))
+        .is_some_and(|idx| r.hub_integrity.as_ref().is_some_and(|proof|
+            idx.packages().iter().any(|p| p.channel==c && p.version==HUB_VERSION
+                && is_hub_installer(p) && proof.entry(p).is_ok())));
+    let hub_update_message = if !r.hub_update_message.is_empty(){
+        r.hub_update_message.clone()
+    } else if r.hub_check_at.is_some() && !current_recovery{
+        "Mise à jour de Forge indisponible : preuve signée du programme ou version de secours absente pour ce canal".into()
+    } else {String::new()};
+    #[cfg(windows)]
+    let hub_update_history = self_update::history();
+    #[cfg(not(windows))]
+    let hub_update_history = Vec::new();
     let failed=last.as_ref().filter(|x|matches!(x.status.as_str(),"failed"|"rolled_back"|"rollback_pending")).map(|x|x.target.clone());
-    let result_message=last.as_ref().map(|x|x.message.as_str()).unwrap_or("");
     Status {
         installed,
         available,
@@ -226,7 +299,10 @@ fn status_of(r: &Runtime) -> Status {
         hub_version: HUB_VERSION.into(),
         hub_updates,
         hub_auto_update:r.hub_auto_update,
-        hub_update_message: [r.hub_update_message.as_str(),result_message].into_iter().filter(|x|!x.is_empty()).collect::<Vec<_>>().join(" · "),
+        hub_update_message,
+        hub_check_at:r.hub_check_at,
+        hub_latest_version,
+        hub_update_history,
         hub_failed_version:failed,
         hub_relaunch_pending:std::env::var_os("ANIMYOU_SELF_UPDATE_JOB").is_some(),
         store: r
@@ -391,19 +467,20 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
         let fetched = get_index(min).map(|idx|{let proof=get_hub_integrity(&idx);(idx,proof)});
         let mut r = shared.lock().map_err(e)?;
         r.busy = false;
+        r.hub_check_at = now().ok();
         match fetched {
             Ok((idx,proof)) => {
                 if let Some(store) = r.store.as_mut() {
                     if let Err(err) = store.accept_index(&idx) {
                         r.index = None;
                         r.hub_integrity=None;
+                        r.hub_update_message="Catalogue signé refusé".into();
                         r.message = format!("Catalogue Windows signé refusé : {err}");
                         return Err(r.message.clone());
                     }
                 }
+                r.hub_update_message=if proof.is_ok(){String::new()}else{"Mise à jour de Forge indisponible : preuve signée inaccessible ou refusée".into()};
                 r.hub_integrity=proof.ok();
-                let eligible=r.hub_integrity.as_ref().is_some_and(|proof|idx.packages().iter().any(|p|is_hub_installer(p)&&p.version==HUB_VERSION&&p.channel==r.prefs.as_ref().map(|p|p.channel.as_str()).unwrap_or("stable")&&proof.entry(p).is_ok()));
-                r.hub_update_message=if eligible {String::new()} else {"Mise à jour de DreamHub indisponible : preuve signée du programme ou version de secours absente".into()};
                 r.index = Some(idx);
                 r.message = "Catalogue Windows signé vérifié".into();
                 Ok(status_of(&r))
@@ -411,7 +488,7 @@ async fn native_refresh(state: State<'_, AppState>) -> Result<Status, String> {
             Err(err) => {
                 r.index = None;
                 r.hub_integrity=None;
-                r.hub_update_message="Mise à jour DreamHub indisponible : catalogue signé inaccessible".into();
+                r.hub_update_message="Mise à jour Forge indisponible : catalogue signé inaccessible".into();
                 let message = format!("Vérification des paquets Windows indisponible ; catalogue local conservé : {err}");
                 r.message = message.clone();
                 Err(message)
@@ -602,7 +679,7 @@ async fn native_self_update(app:AppHandle,window:tauri::WebviewWindow,state:Stat
                 let job=tempfile::Builder::new().prefix("job-").tempdir_in(&safe_base).map_err(e)?;
                 let total=target.bytes.checked_add(recovery.bytes).ok_or("Taille invalide")?;
                 let mut offset=0;
-                for (name,p,phase) in [("target",target,"Téléchargement de DreamHub"),("recovery",recovery,"Vérification du secours officiel")] {
+                for (name,p,phase) in [("target",target,"Téléchargement de Forge"),("recovery",recovery,"Vérification du secours officiel")] {
                     let root=job.path().join(name);fs::create_dir(&root).map_err(e)?;
                     let mut stage=Store::open(&root,key()?)?;let cache=stage.download_dir()?;
                     let archive=assemble_package(&p,&cache,fetch_chunk,|done,_|{let _=app.emit("native-progress",Progress{app:"dreamhub".into(),phase:phase.into(),done:offset+done,total});})?;
@@ -614,7 +691,7 @@ async fn native_self_update(app:AppHandle,window:tauri::WebviewWindow,state:Stat
             })();
             let mut r=shared.lock().map_err(e)?;
             if let Err(err)=prepared{r.busy=false;r.hub_update_message=err.clone();return Err(err);}
-            r.hub_update_message="Installation Windows en cours ; DreamHub se relancera après vérification".into();drop(r);app.exit(0);Ok(())
+            r.hub_update_message="Installation Windows en cours ; Forge se relancera après vérification".into();drop(r);app.exit(0);Ok(())
         }).await.map_err(e)?
     }
 }
@@ -719,8 +796,11 @@ async fn native_launch(
     .map_err(e)?
 }
 #[tauri::command]
-fn native_open_web(app: AppHandle, id: String) -> Result<(), String> {
-    let list = catalog_rows()?;
+fn native_open_web(app:AppHandle,window:tauri::WebviewWindow,state:State<'_,AppState>,id:String)->Result<(),String>{
+    if window.label()!="main"{return Err("Ouverture réservée à la fenêtre principale".into());}
+    // Select the official URL from the same verified snapshot as the launcher.
+    // The renderer supplies only the stable app ID, never a URL/path/command.
+    let list:Vec<serde_json::Value>=serde_json::from_value(catalog_snapshot(&state)?["rows"].clone()).map_err(e)?;
     let row = list
         .iter()
         .find(|x| x.get("id").and_then(|v| v.as_str()) == Some(&id))
@@ -787,15 +867,32 @@ fn main() {
                     "Clé de publication officielle absente : installation Windows désactivée"
                         .into();
             }
+            let catalog_cache=(||->Result<CatalogCache,String>{
+                let public_key=key()?;
+                let local=app.path().app_local_data_dir().map_err(e)?;
+                // Existing technical app profile only. Never migrate, clear or write preferences.
+                if !local.exists(){
+                    let parent=local.parent().ok_or("Profil local absent")?;
+                    #[cfg(windows)] {self_update::validate_profile_parent(parent)?;}
+                    #[cfg(not(windows))] {if !parent.is_dir(){return Err("Profil local absent".into());}}
+                    fs::create_dir(&local).map_err(e)?;
+                }
+                #[cfg(windows)] {self_update::validate_profile_parent(&local)?;}
+                CatalogCache::open(local.join("catalogue-v1.cache"), public_key, CATALOG.as_bytes())
+            })().ok().map(|cache|Arc::new(Mutex::new(cache)));
             app.manage(AppState {
                 inner: Arc::new(Mutex::new(runtime)),
                 config,
+                catalog_cache,
+                catalog_request:Arc::new(Mutex::new(())),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             native_status,
             native_catalog,
+            native_catalog_snapshot,
+            native_catalog_refresh,
             native_choose_store,
             native_refresh,
             native_settings,
