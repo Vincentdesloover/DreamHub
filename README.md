@@ -1,3 +1,9 @@
+# Forge V0.92 — Creative Suite by Animyou (PWA)
+
+Forge remplace le nom affiché DreamHub. L’URL historique, les identifiants, les favoris, le stockage, le protocole du gestionnaire historique et les 23 fiches du catalogue restent inchangés. Project est affiché sous Anvil (alias Project), avec le même ID et la même URL. Six versions web vérifiées le 01/01/2027 sont actualisées dans le catalogue hors ligne.
+
+La version Windows signée stable reste DreamHub V0.90.2 / séquence 3. Aucun installateur Forge Windows n’est publié par cette mise à jour. La future version native nécessite une qualification distincte, sans migration automatique des chemins ni des données. Déployer uniquement le Worker et ses assets complets, conserver /api/catalog, l’intégralité de la distribution signée et les réglages existants.
+
 # DreamHub V0.91 — PWA uniquement
 
 Six onglets Production (par défaut), Web, Gestion, Utilitaires, Prototype, Toutes. Les favoris existants remontent dans leur catégorie et Toutes. Le catalogue web contient les 23 fiches vérifiées déjà référencées dans la suite, avec identifiants historiques et alias Rythmo/ShotDirector. Le navigateur conserve les préférences et la gestion PWA ; le gestionnaire Python historique reste inchangé. Le catalogue distingue les états vérifiés des valeurs de référence hors ligne.
