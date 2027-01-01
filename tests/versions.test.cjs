@@ -65,6 +65,7 @@ test('catégories et lanceur compact',()=>{
 test('icônes PWA versionnées et identité stable',()=>{
  const html=fs.readFileSync('public/index.html','utf8');const manifest=JSON.parse(fs.readFileSync('public/manifest-blue-20261210.webmanifest','utf8'));
  assert.equal(manifest.id,'./');assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');
+ assert.equal(manifest.name,'Forge — Creative Suite by Animyou');assert.equal(manifest.short_name,'Forge');
  assert.ok(html.includes('href="manifest-blue-20261210.webmanifest"'));
  for(const icon of manifest.icons){assert.ok(icon.src.startsWith('dreamhub-blue-'));const png=fs.readFileSync('public/'+icon.src);const n=Number(icon.sizes.split('x')[0]);assert.equal(png.readUInt32BE(16),n);assert.equal(png.readUInt32BE(20),n);}
  assert.deepEqual(manifest,JSON.parse(fs.readFileSync('public/manifest.webmanifest','utf8')));
@@ -72,7 +73,7 @@ test('icônes PWA versionnées et identité stable',()=>{
 
 test('trois nouvelles icônes et retrait de DreamEngine',()=>{for(const n of ['DreamDrive','DreamMedia','DreamToon']) assert.ok(fs.existsSync('public/icons/'+n+'.svg'));assert.equal(discoveryCard({name:'DreamEngine',owner:{login:'Vincentdesloover'}},{publish:true,kind:'web',url:'https://dreamengine.animyou.workers.dev/'}),null);});
 
-test('V0.89 connexion sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('V0.91'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
+test('Forge V0.92 : connexion historique sans saisie de code',()=>{const html=fs.readFileSync('public/index.html','utf8'),js=fs.readFileSync('public/app.js','utf8');assert.ok(html.includes('<title>Forge V0.92</title>'));assert.ok(html.includes('name="version" content="0.92"'));assert.ok(html.includes('PWA V0.92'));assert.ok(html.includes('Windows : ancien DreamHub V0.90.2 (version signée stable)'));assert.ok(!html.includes('id="pairToken"'));assert.ok(html.includes('id="pairRetry"'));assert.ok(js.includes("localRequest('/pair/request'"));assert.ok(js.includes("localRequest('/pair/status'"));assert.ok(js.includes("localRequest('/hello'"));});
 
 test('navigation horizontale et filtres V0.89',()=>{
  const html=fs.readFileSync('public/index.html','utf8'),css=fs.readFileSync('public/style.css','utf8');
@@ -98,7 +99,7 @@ test('nouveaux outils et séparation des versions privées',()=>{
  assert.ok(pvp.download.startsWith('https://drive.google.com/drive/u/0/search?'));
  assert.equal(movie.url,''); assert.equal(movie.kind,'project');
  assert.equal(catalog.find(a=>a.id==='dreamtoon').versionPath,'release.json');
- assert.equal(catalog.find(a=>a.id==='dreamtoon').version,'0.199');assert.equal(catalog.find(a=>a.id==='dreamtoon').name,'AniToon');
+ assert.equal(catalog.find(a=>a.id==='dreamtoon').version,'0.199.5');assert.equal(catalog.find(a=>a.id==='dreamtoon').name,'AniToon');
  for(const id of ['motioneffect','project','photolab','vectorlab','dreammail']){const a=catalog.find(x=>x.id===id);assert.ok(a.published&&a.pwa&&a.version&&a.url.startsWith('https://'));}
  assert.equal(catalog.find(a=>a.id==='dreammail').url,'https://dreammail.animyou-mail.workers.dev/');
  for(const a of catalog)assert.notEqual(a.id,'dreamengine');
@@ -107,8 +108,8 @@ test('nouveaux outils et séparation des versions privées',()=>{
 });
 
 test('Bitmap et Vector officiels conservent les identifiants historiques',()=>{
- for(const [id,name,alias] of [['photolab','Bitmap','PhotoLab'],['vectorlab','Vector','VectorLab']]){
-  const a=catalog.find(x=>x.id===id);assert.equal(a.name,name);assert.deepEqual(a.aliases,[alias]);assert.equal(a.url,'https://'+name.toLowerCase()+'.animyou.workers.dev/');assert.equal(a.githubRepo,'Vincentdesloover/'+name);assert.equal(a.version,'0.002');assert.ok(a.published&&a.pwa);
+ for(const [id,name,alias,version] of [['photolab','Bitmap','PhotoLab','0.004'],['vectorlab','Vector','VectorLab','0.002']]){
+  const a=catalog.find(x=>x.id===id);assert.equal(a.name,name);assert.deepEqual(a.aliases,[alias]);assert.equal(a.url,'https://'+name.toLowerCase()+'.animyou.workers.dev/');assert.equal(a.githubRepo,'Vincentdesloover/'+name);assert.equal(a.version,version);assert.ok(a.published&&a.pwa);
  }
 });
 
@@ -133,4 +134,16 @@ test('icônes Bitmap et Vector : variantes officielles PWA 192 px et bureau 38 p
   assert.equal(bytes.readUInt32BE(20),size,path+' : hauteur');
   assert.equal(createHash('sha256').update(bytes).digest('hex'),digest,path+' : variante officielle modifiée');
  }
+});
+
+
+test('Forge V0.92 : six versions Web publiées, identité Anvil et compatibilité historique',()=>{
+ const published=[['dreamrythmo','Rythmo','1.6.26','https://dreamrythmo.animyou.workers.dev/'],['shotmaker','ShotDirector','1.81','https://dreamdirector.animyou.workers.dev/'],['dreamtoon','AniToon','0.199.5','https://dreamtoon.animyou.workers.dev/'],['motioneffect','MotionEffect','0.010.4','https://motioneffect.animyou.workers.dev/'],['project','Anvil','0.011.12','https://project.animyou.workers.dev/'],['photolab','Bitmap','0.004','https://bitmap.animyou.workers.dev/']];
+ for(const [id,name,version,url] of published){const a=catalog.find(x=>x.id===id);assert.ok(a&&a.published&&a.pwa,id);assert.deepEqual([a.name,a.version,a.url],[name,version,url],id);}
+ const anvil=catalog.find(a=>a.id==='project');assert.ok(anvil.aliases.includes('Project'));assert.equal(anvil.versionPath,'release.json');
+ assert.equal(catalog.find(a=>a.id==='motioneffect').versionPath,'release.json');
+ const config=JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'));assert.equal(config.name,'dreamhub');assert.deepEqual(config.assets.run_worker_first,['/api/*']);
+ const src=fs.readFileSync('public/app.js','utf8');for(const key of ['dreamhub-favorites','dreamhub-sort','dreamhub-view','dreamhub-agent-token','X-DreamHub-Pair','X-DreamHub-Token'])assert.ok(src.includes(key),key);
+ const distribution=JSON.parse(fs.readFileSync('distribution-release.json','utf8'));
+ assert.deepEqual(distribution,{tag:'animyou-distribution-seq3',asset:'Animyou-signed-distribution-sequence-3.zip',sha256:'7982a55b4eb328b0cea9f3f00fbbd75c58be7c59f4ff51fdc3253202fe160d47',bytes:285314855,sequence:3});
 });
