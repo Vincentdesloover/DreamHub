@@ -150,5 +150,5 @@ test('Forge V0.92 : six versions Web publiées, identité Anvil et compatibilit�
  const config=JSON.parse(fs.readFileSync('wrangler.jsonc','utf8'));assert.equal(config.name,'dreamhub');assert.deepEqual(config.assets.run_worker_first,['/api/*']);
  const src=fs.readFileSync('public/app.js','utf8');for(const key of ['dreamhub-favorites','dreamhub-sort','dreamhub-view','dreamhub-agent-token','X-DreamHub-Pair','X-DreamHub-Token'])assert.ok(src.includes(key),key);
  const distribution=JSON.parse(fs.readFileSync('distribution-release.json','utf8'));
- assert.deepEqual(distribution,{tag:'animyou-distribution-seq3',asset:'Animyou-signed-distribution-sequence-3.zip',sha256:'7982a55b4eb328b0cea9f3f00fbbd75c58be7c59f4ff51fdc3253202fe160d47',bytes:285314855,sequence:3});
+ assert.deepEqual(distribution,{tag:'animyou-distribution-seq4',asset:'Animyou-signed-distribution-sequence-4.zip',sha256:'8f0635df37df044c1c1c78ac9372cf0b8e8d745d76470da436a9cff1d3187bb6',bytes:288314204,sequence:4});
 });
