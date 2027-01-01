@@ -1,3 +1,9 @@
+# Forge V0.93 — boutons WEB / Installer (PWA)
+
+Chaque fiche affiche exactement WEB et Installer, alignés en grille comme en liste. Le menu Installer présente Windows, macOS et Linux ; les versions natives non qualifiées ou non publiées restent grisées. Le navigateur vérifie la signature Ed25519 du catalogue de métadonnées et la distribution Windows signée séparément ; les anciennes indications de packages de /api/catalog ne sont pas une autorité de déploiement. La dernière adresse WEB embarquée publiée reste disponible hors ligne comme référence, sans prétendre l'avoir revérifiée. Les installations Windows passent par Forge Windows, pas par un faux téléchargement depuis le navigateur. Le menu contextuel conserve les informations et la gestion historique explicitement distincte.
+
+Identifiant PWA, URL, icônes, manifeste et préférences inchangés. Nouveau cache V0.93. La mise à jour PWA ne publie aucun nouvel installateur Windows et ne change ni le Worker /api/catalog ni la recette de distribution signée ; la séquence stable existante et son sidecar restent intacts. Le catalogue distant indépendant sera alimenté uniquement par snapshots authentifiés. À cette étape, aucune distribution macOS ou Linux n'est qualifiée.
+
 # Forge V0.92 — Creative Suite by Animyou (PWA)
 
 Forge remplace le nom affiché DreamHub. L’URL historique, les identifiants, les favoris, le stockage, le protocole du gestionnaire historique et les 23 fiches du catalogue restent inchangés. Project est affiché sous Anvil (alias Project), avec le même ID et la même URL. Six versions web vérifiées le 01/01/2027 sont actualisées dans le catalogue hors ligne.
