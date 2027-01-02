@@ -20,9 +20,12 @@ async function get(url,headers={},budget={left:45}){
 }
 async function probe(a,env,budget){
  let web=null,source=null,pack=null,available=false;
- if(a.url){
-   try{web=extract(await get(new URL(a.versionPath||'version.json',a.url),{},budget), 'json');if(web)available=true}catch{}
-   if(!web)try{const html=await get(a.url,{},budget);available=true;web=extract(html,'title')}catch{}
+ // The signed catalogue seq2 authorizes DreamStopMotion's official WEB route.
+ // Keep the historical bundled identity/Windows metadata and all other probes unchanged.
+ const webTarget=a.id==='dreamstopmotion'?{url:'https://dreamstopmotion.animyou.workers.dev/',versionPath:'release.json'}:a;
+ if(webTarget.url){
+   try{web=extract(await get(new URL(webTarget.versionPath||'version.json',webTarget.url),{},budget), 'json');if(web)available=true}catch{}
+   if(!web)try{const html=await get(webTarget.url,{},budget);available=true;web=extract(html,'title')}catch{}
  }
  if(env.GITHUB_READ_TOKEN&&a.githubRepo){
    const h={Authorization:'Bearer '+env.GITHUB_READ_TOKEN,'User-Agent':'DreamHub/0.7',Accept:'application/vnd.github.raw+json'};
@@ -72,7 +75,7 @@ export default {async fetch(request,env,ctx){
  const u=new URL(request.url);
  if(u.pathname!=='/api/catalog')return env.ASSETS.fetch(request);
  if(request.method!=='GET')return new Response('Method not allowed',{status:405});
- const key=new Request(u.origin+'/api/catalog?v=091');
+ const key=new Request(u.origin+'/api/catalog?v=091-dsm-release');
  const cache=caches.default;
  const cached=await cache.match(key); if(cached)return cached;
  const budget={left:45,deadline:Date.now()+14000};
